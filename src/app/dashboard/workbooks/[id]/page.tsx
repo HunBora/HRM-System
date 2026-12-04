@@ -18,7 +18,7 @@ export default async function WorkbookDetailPage({
 
   const { id } = await params;
 
-  const [certificate, employees] = await Promise.all([
+  const [certificate, employees, factoryProfiles] = await Promise.all([
     prisma.employmentCertificate.findUnique({
       where: { id },
     }),
@@ -50,6 +50,9 @@ export default async function WorkbookDetailPage({
       },
       orderBy: { employeeId: 'asc' },
     }),
+    prisma.factoryProfile.findMany({
+      orderBy: [{ isDefault: 'desc' }, { name: 'asc' }],
+    }),
   ]);
 
   if (!certificate) {
@@ -60,6 +63,7 @@ export default async function WorkbookDetailPage({
     <WorkbookDetailClient
       initialCertificate={certificate}
       employees={employees}
+      factories={factoryProfiles}
     />
   );
 }

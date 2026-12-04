@@ -13,6 +13,13 @@ import {
 import { getEmployeeDisplayNameKh, normalizeGenderKh, toKhmerDigits } from '@/lib/suspensionUtils';
 import { PersonAutoFillSelect } from '@/components/SuspensionEmployeePicker';
 import { WorkbookEmployeePicker } from '@/components/WorkbookEmployeePicker';
+import { FactoryQuickSelector } from '@/components/FactoryProfileManager';
+import {
+  FactoryProfileItem,
+  buildFallbackFactoryFromSettings,
+  getDefaultFactory,
+  matchFactoryByDepartment,
+} from '@/lib/factoryProfiles';
 
 export default function WorkbookListClient({
   initialCertificates,
@@ -20,6 +27,7 @@ export default function WorkbookListClient({
   settings,
   defaultContractInfo,
   suspensions = [],
+  factories: initialFactories = [],
 }: {
   initialCertificates: any[];
   employees: WorkbookEmployeeSource[];
@@ -27,6 +35,7 @@ export default function WorkbookListClient({
   defaultContractInfo?: {
     companyAddress?: string | null;
     representative?: string | null;
+    representativeRole?: string | null;
   } | null;
   suspensions?: Array<{
     id: string;
@@ -35,6 +44,7 @@ export default function WorkbookListClient({
     totalWorkers: number;
     employeesJson: string;
   }>;
+  factories?: FactoryProfileItem[];
 }) {
   const router = useRouter();
   const [certificates, setCertificates] = useState(initialCertificates);
@@ -42,56 +52,165 @@ export default function WorkbookListClient({
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const [factoryList, setFactoryList] = useState<FactoryProfileItem[]>(() => {
+    const list = [...initialFactories];
+    const fallback = buildFallbackFactoryFromSettings(settings, defaultContractInfo);
+    if (fallback && !list.some((f) => f.name.toLowerCase() === fallback.name.toLowerCase())) {
+      list.push(fallback);
+    }
+    return list;
+  });
+
   const latestCert = initialCertificates[0];
-  const parsedContractAddr = parseAddressParts(defaultContractInfo?.companyAddress);
+  const defaultFactory = getDefaultFactory(factoryList);
+  const parsedContractAddr = parseAddressParts(
+    settings?.companyAddress || defaultContractInfo?.companyAddress
+  );
+
+  const [selectedFactoryId, setSelectedFactoryId] = useState<string>(defaultFactory?.id || '');
+  const [autoMatchedHint, setAutoMatchedHint] = useState<string | null>(
+    defaultFactory ? `បានទាញទិន្នន័យរោងចក្រគោល "${defaultFactory.name}" ដោយស្វ័យប្រវត្តិ` : null
+  );
+  const [factoryLockedManually, setFactoryLockedManually] = useState(false);
 
   const [employerNameKh, setEmployerNameKh] = useState<string>(
-    latestCert?.employerNameKh || defaultContractInfo?.representative || ''
+    defaultFactory?.employerNameKh || latestCert?.employerNameKh || defaultContractInfo?.representative || ''
   );
-  const [employerNameEn, setEmployerNameEn] = useState<string>(latestCert?.employerNameEn || '');
+  const [employerNameEn, setEmployerNameEn] = useState<string>(
+    defaultFactory?.employerNameEn || latestCert?.employerNameEn || ''
+  );
   const [employerGender, setEmployerGender] = useState<'MALE' | 'FEMALE'>(
-    latestCert?.employerGender === 'FEMALE' ? 'FEMALE' : 'MALE'
+    (defaultFactory?.employerGender || latestCert?.employerGender) === 'FEMALE' ? 'FEMALE' : 'MALE'
   );
   const [employerNationality, setEmployerNationality] = useState<string>(
-    latestCert?.employerNationality || 'ខ្មែរ'
+    defaultFactory?.employerNationality || latestCert?.employerNationality || 'ខ្មែរ'
   );
   const [enterpriseName, setEnterpriseName] = useState<string>(
-    latestCert?.enterpriseName || settings?.companyName || ''
+    defaultFactory?.name || latestCert?.enterpriseName || settings?.companyName || ''
   );
   const [enterpriseNature, setEnterpriseNature] = useState<string>(
-    latestCert?.enterpriseNature || 'ផលិតសម្លៀកបំពាក់'
+    defaultFactory?.enterpriseNature || latestCert?.enterpriseNature || 'ផលិតសម្លៀកបំពាក់'
   );
-  const [tinNo, setTinNo] = useState<string>(latestCert?.tinNo || '');
-  const [registrationNo, setRegistrationNo] = useState<string>(latestCert?.registrationNo || '');
+  const [tinNo, setTinNo] = useState<string>(
+    defaultFactory?.tinNo || settings?.tinNo || latestCert?.tinNo || ''
+  );
+  const [registrationNo, setRegistrationNo] = useState<string>(
+    defaultFactory?.registrationNo || settings?.registrationNo || latestCert?.registrationNo || ''
+  );
   const [empHouseNo, setEmpHouseNo] = useState<string>(
-    latestCert?.empHouseNo || parsedContractAddr.houseNo || ''
+    defaultFactory?.houseNo || latestCert?.empHouseNo || parsedContractAddr.houseNo || ''
   );
   const [empStreet, setEmpStreet] = useState<string>(
-    latestCert?.empStreet || parsedContractAddr.street || ''
+    defaultFactory?.street || latestCert?.empStreet || parsedContractAddr.street || ''
   );
   const [empBlock, setEmpBlock] = useState<string>(
-    latestCert?.empBlock || parsedContractAddr.block || ''
+    defaultFactory?.block || latestCert?.empBlock || parsedContractAddr.block || ''
   );
   const [empVillage, setEmpVillage] = useState<string>(
-    latestCert?.empVillage || parsedContractAddr.village || ''
+    defaultFactory?.village || latestCert?.empVillage || parsedContractAddr.village || ''
   );
   const [empCommune, setEmpCommune] = useState<string>(
-    latestCert?.empCommune || parsedContractAddr.commune || ''
+    defaultFactory?.commune || latestCert?.empCommune || parsedContractAddr.commune || ''
   );
   const [empDistrict, setEmpDistrict] = useState<string>(
-    latestCert?.empDistrict || parsedContractAddr.district || ''
+    defaultFactory?.district || latestCert?.empDistrict || parsedContractAddr.district || ''
   );
   const [empProvince, setEmpProvince] = useState<string>(
-    latestCert?.empProvince || parsedContractAddr.province || 'ភ្នំពេញ'
+    defaultFactory?.province || latestCert?.empProvince || parsedContractAddr.province || 'ភ្នំពេញ'
   );
   const [empPhone, setEmpPhone] = useState<string>(
-    latestCert?.empPhone || settings?.contactPhone || ''
+    defaultFactory?.phone || latestCert?.empPhone || settings?.contactPhone || ''
   );
   const [issueLocation, setIssueLocation] = useState<string>(
-    latestCert?.issueLocation || 'រាជធានីភ្នំពេញ'
+    defaultFactory?.issueLocation || latestCert?.issueLocation || 'រាជធានីភ្នំពេញ'
   );
   const [issueDate, setIssueDate] = useState<string>(new Date().toISOString().split('T')[0]);
   const [selectedWorkers, setSelectedWorkers] = useState<WorkbookWorkerForm[]>([]);
+
+  const applyFactoryProfile = (f: FactoryProfileItem, hint?: string, isManual = true) => {
+    setSelectedFactoryId(f.id);
+    if (isManual) setFactoryLockedManually(true);
+    setEnterpriseName(f.name || '');
+    setEnterpriseNature(f.enterpriseNature || 'ផលិតសម្លៀកបំពាក់');
+    setTinNo(f.tinNo || '');
+    setRegistrationNo(f.registrationNo || '');
+    setEmployerNameKh(f.employerNameKh || '');
+    setEmployerNameEn(f.employerNameEn || '');
+    setEmployerGender(f.employerGender === 'FEMALE' ? 'FEMALE' : 'MALE');
+    setEmployerNationality(f.employerNationality || 'ខ្មែរ');
+    setEmpHouseNo(f.houseNo || '');
+    setEmpStreet(f.street || '');
+    setEmpBlock(f.block || '');
+    setEmpVillage(f.village || '');
+    setEmpCommune(f.commune || '');
+    setEmpDistrict(f.district || '');
+    setEmpProvince(f.province || 'ភ្នំពេញ');
+    setEmpPhone(f.phone || '');
+    setIssueLocation(f.issueLocation || 'រាជធានីភ្នំពេញ');
+    setAutoMatchedHint(
+      hint || `បាន Auto-Fill ព័ត៌មានរោងចក្រ "${f.name}" (TIN: ${f.tinNo || '-'} | Reg: ${f.registrationNo || '-'})`
+    );
+  };
+
+  const handleWorkersChange = (nextWorkers: WorkbookWorkerForm[]) => {
+    setSelectedWorkers(nextWorkers);
+    if (!factoryLockedManually && nextWorkers.length > 0) {
+      const depts = nextWorkers.map((w) => {
+        const src = employees.find((e) => e.id === w.employeeDbId);
+        return [src?.department, src?.line].filter(Boolean).join(' ');
+      });
+      const matched = matchFactoryByDepartment(factoryList, depts);
+      if (matched && matched.id !== selectedFactoryId) {
+        applyFactoryProfile(
+          matched,
+          `រកឃើញអូតូតាមផ្នែកបុគ្គលិក៖ "${matched.name}" (TIN: ${matched.tinNo || '-'})`,
+          false
+        );
+      }
+    }
+  };
+
+  const handleSaveCurrentAsFactory = async () => {
+    if (!enterpriseName.trim()) {
+      Swal.fire({ icon: 'warning', title: 'សូមបញ្ចូលឈ្មោះរោងចក្រជាមុនសិន' });
+      return;
+    }
+    const res = await fetch('/api/factories', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: enterpriseName.trim(),
+        enterpriseNature,
+        tinNo,
+        registrationNo,
+        employerNameKh,
+        employerNameEn,
+        employerGender,
+        employerNationality,
+        houseNo: empHouseNo,
+        street: empStreet,
+        block: empBlock,
+        village: empVillage,
+        commune: empCommune,
+        district: empDistrict,
+        province: empProvince,
+        phone: empPhone,
+        issueLocation,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      Swal.fire({ icon: 'error', title: 'បរាជ័យ', text: data.error });
+      return;
+    }
+    const saved: FactoryProfileItem = data.factory;
+    setFactoryList((prev) => {
+      const filtered = prev.filter((p) => p.id !== 'settings-default' && p.id !== saved.id && p.name !== saved.name);
+      return [saved, ...filtered];
+    });
+    setSelectedFactoryId(saved.id);
+    setAutoMatchedHint(`បានរក្សាទុក "${saved.name}" ទុកសម្រាប់ Auto-Fill ដោយស្វ័យប្រវត្តិ!`);
+  };
 
   const filteredCerts = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -123,7 +242,7 @@ export default function WorkbookListClient({
         }
       }
       if (added.length > 0) {
-        setSelectedWorkers((prev) => [...prev, ...added]);
+        handleWorkersChange([...selectedWorkers, ...added]);
       }
     } catch {
       // ignore invalid JSON
@@ -321,6 +440,15 @@ export default function WorkbookListClient({
             </div>
 
             <form onSubmit={handleCreate} style={{ overflowY: 'auto', padding: '18px 24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              {/* Factory Auto-Fill Selector */}
+              <FactoryQuickSelector
+                factories={factoryList}
+                selectedFactoryId={selectedFactoryId}
+                autoMatchedHint={autoMatchedHint}
+                onSelectFactory={(f) => applyFactoryProfile(f)}
+                onSaveCurrentAsFactory={handleSaveCurrentAsFactory}
+              />
+
               {/* 1. Employer / Enterprise Info */}
               <div style={{ backgroundColor: '#f8fafc', padding: '14px', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
                 <div style={{ fontSize: '13px', fontWeight: 800, color: '#1e293b', marginBottom: '10px' }}>
@@ -447,7 +575,7 @@ export default function WorkbookListClient({
               <WorkbookEmployeePicker
                 employees={employees}
                 selectedWorkers={selectedWorkers}
-                onChangeWorkers={setSelectedWorkers}
+                onChangeWorkers={handleWorkersChange}
               />
 
               {/* 3. Issue Date & Location */}

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSession } from '@/lib/session';
 import { recordAudit } from '@/lib/audit';
+import { rememberFactoryProfile } from '@/lib/factoryProfilesServer';
 
 export async function GET(request: Request) {
   try {
@@ -94,6 +95,26 @@ export async function POST(request: Request) {
       targetId: created.id,
       targetName: `${created.refNo} (${workersArr.length} workers)`,
       details: `Created MLVT Cambodian Employment Certificate batch ${created.refNo}`,
+    });
+
+    await rememberFactoryProfile({
+      name: created.enterpriseName,
+      enterpriseNature: created.enterpriseNature,
+      tinNo: created.tinNo,
+      registrationNo: created.registrationNo,
+      employerNameKh: created.employerNameKh,
+      employerNameEn: created.employerNameEn,
+      employerGender: created.employerGender,
+      employerNationality: created.employerNationality,
+      houseNo: created.empHouseNo,
+      street: created.empStreet,
+      block: created.empBlock,
+      village: created.empVillage,
+      commune: created.empCommune,
+      district: created.empDistrict,
+      province: created.empProvince,
+      phone: created.empPhone,
+      issueLocation: created.issueLocation,
     });
 
     return NextResponse.json({ success: true, certificate: created }, { status: 201 });

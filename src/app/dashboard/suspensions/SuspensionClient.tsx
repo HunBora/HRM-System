@@ -19,6 +19,14 @@ import {
   PersonAutoFillSelect,
   SuspensionEmployeePicker,
 } from '@/components/SuspensionEmployeePicker';
+import { FactoryQuickSelector } from '@/components/FactoryProfileManager';
+import {
+  FactoryProfileItem,
+  buildFallbackFactoryFromSettings,
+  formatFactoryFullAddress,
+  getDefaultFactory,
+  matchFactoryByDepartment,
+} from '@/lib/factoryProfiles';
 
 export interface SuspensionRecord {
   id: string;
@@ -52,6 +60,7 @@ export default function SuspensionClient({
   employees,
   settings,
   defaultContractInfo,
+  factories: initialFactories = [],
 }: {
   initialSuspensions: SuspensionRecord[];
   employees: EmployeeSource[];
@@ -61,6 +70,7 @@ export default function SuspensionClient({
     representative?: string | null;
     representativeRole?: string | null;
   } | null;
+  factories?: FactoryProfileItem[];
   userRole?: string;
 }) {
   const router = useRouter();
@@ -70,26 +80,55 @@ export default function SuspensionClient({
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const [factoryList, setFactoryList] = useState<FactoryProfileItem[]>(() => {
+    const list = [...initialFactories];
+    const fallback = buildFallbackFactoryFromSettings(settings, defaultContractInfo);
+    if (fallback && !list.some((f) => f.name.toLowerCase() === fallback.name.toLowerCase())) {
+      list.push(fallback);
+    }
+    return list;
+  });
+  const defaultFactory = getDefaultFactory(factoryList);
+  const defaultFullAddr = defaultFactory ? formatFactoryFullAddress(defaultFactory) : '';
+
+  const [selectedFactoryId, setSelectedFactoryId] = useState<string>(defaultFactory?.id || '');
+  const [factoryHint, setFactoryHint] = useState<string | null>(
+    defaultFactory ? `បានទាញទិន្នន័យរោងចក្រគោល "${defaultFactory.name}" ដោយស្វ័យប្រវត្តិ` : null
+  );
+  const [factoryLockedManually, setFactoryLockedManually] = useState(false);
+
   // Create form state
   const todayStr = new Date().toISOString().split('T')[0];
   const nextMonthDate = new Date();
   nextMonthDate.setDate(nextMonthDate.getDate() + 29);
   const defaultEndStr = nextMonthDate.toISOString().split('T')[0];
 
-  const [companyName, setCompanyName] = useState(settings?.companyName || 'ក្រុមហ៊ុន / សហគ្រាស');
+  const [companyName, setCompanyName] = useState(
+    defaultFactory?.name || settings?.companyName || 'ក្រុមហ៊ុន / សហគ្រាស'
+  );
   const [letterNo, setLetterNo] = useState('');
-  const [companyAddress, setCompanyAddress] = useState(defaultContractInfo?.companyAddress || '');
-  const [enterpriseRegNo, setEnterpriseRegNo] = useState('');
-  const [enterpriseRegDate, setEnterpriseRegDate] = useState('');
+  const [companyAddress, setCompanyAddress] = useState(
+    defaultFullAddr || settings?.companyAddress || defaultContractInfo?.companyAddress || ''
+  );
+  const [enterpriseRegNo, setEnterpriseRegNo] = useState(
+    defaultFactory?.mlvtRegNo || settings?.mlvtRegNo || ''
+  );
+  const [enterpriseRegDate, setEnterpriseRegDate] = useState(
+    defaultFactory?.mlvtRegDate || settings?.mlvtRegDate || ''
+  );
   const [meetingMinutesDate, setMeetingMinutesDate] = useState('');
 
   const [recipientType, setRecipientType] = useState<'MINISTER' | 'PROVINCIAL_DEPT'>('MINISTER');
-  const [provinceName, setProvinceName] = useState('រាជធានីភ្នំពេញ');
+  const [provinceName, setProvinceName] = useState(
+    defaultFactory?.province || 'រាជធានីភ្នំពេញ'
+  );
 
   const [representativeId, setRepresentativeId] = useState('');
-  const [representativeName, setRepresentativeName] = useState(defaultContractInfo?.representative || '');
+  const [representativeName, setRepresentativeName] = useState(
+    defaultFactory?.employerNameKh || settings?.employerNameKh || defaultContractInfo?.representative || ''
+  );
   const [representativeRole, setRepresentativeRole] = useState(
-    defaultContractInfo?.representativeRole || 'នាយកក្រុមហ៊ុន / តំណាងនិយោជក'
+    defaultFactory?.representativeRole || settings?.representativeRole || defaultContractInfo?.representativeRole || 'នាយកក្រុមហ៊ុន / តំណាងនិយោជក'
   );
 
   const [startDate, setStartDate] = useState(todayStr);
@@ -98,15 +137,89 @@ export default function SuspensionClient({
   const [reasonText, setReasonText] = useState(MLVT_REASON_PRESETS[0].text);
   const [customDuration, setCustomDuration] = useState('');
 
-  const [signLocation, setSignLocation] = useState('រាជធានីភ្នំពេញ');
+  const [signLocation, setSignLocation] = useState(defaultFactory?.issueLocation || 'រាជធានីភ្នំពេញ');
   const [signDate, setSignDate] = useState(todayStr);
-  const [signatoryTitle, setSignatoryTitle] = useState('នាយកក្រុមហ៊ុន / តំណាងនិយោជក');
-  const [signatoryName, setSignatoryName] = useState(defaultContractInfo?.representative || '');
+  const [signatoryTitle, setSignatoryTitle] = useState(
+    defaultFactory?.representativeRole || 'នាយកក្រុមហ៊ុន / តំណាងនិយោជក'
+  );
+  const [signatoryName, setSignatoryName] = useState(
+    defaultFactory?.employerNameKh || defaultContractInfo?.representative || ''
+  );
   const [unionRepName, setUnionRepName] = useState('');
   const [preparerName, setPreparerName] = useState('');
   const [page2Orientation, setPage2Orientation] = useState<'landscape' | 'portrait'>('landscape');
 
   const [selectedRows, setSelectedRows] = useState<SuspensionEmployeeRow[]>([]);
+
+  const applyFactoryProfile = (f: FactoryProfileItem, hint?: string, isManual = true) => {
+    setSelectedFactoryId(f.id);
+    if (isManual) setFactoryLockedManually(true);
+    setCompanyName(f.name || '');
+    const fullAddr = formatFactoryFullAddress(f);
+    if (fullAddr) setCompanyAddress(fullAddr);
+    if (f.mlvtRegNo) setEnterpriseRegNo(f.mlvtRegNo);
+    if (f.mlvtRegDate) setEnterpriseRegDate(f.mlvtRegDate);
+    if (f.employerNameKh) {
+      setRepresentativeName(f.employerNameKh);
+      setSignatoryName(f.employerNameKh);
+    }
+    if (f.representativeRole) {
+      setRepresentativeRole(f.representativeRole);
+      setSignatoryTitle(f.representativeRole);
+    }
+    if (f.province) setProvinceName(f.province);
+    if (f.issueLocation) setSignLocation(f.issueLocation);
+    setFactoryHint(
+      hint || `បាន Auto-Fill ព័ត៌មានរោងចក្រ "${f.name}"${f.mlvtRegNo ? ` (MLVT: ${f.mlvtRegNo})` : ''}`
+    );
+  };
+
+  const handleRowsChange = (nextRows: SuspensionEmployeeRow[]) => {
+    setSelectedRows(nextRows);
+    if (!factoryLockedManually && nextRows.length > 0) {
+      const depts = nextRows.map((r) => {
+        const src = employees.find((e) => e.id === r.employeeDbId);
+        return [src?.department, src?.line].filter(Boolean).join(' ');
+      });
+      const matched = matchFactoryByDepartment(factoryList, depts);
+      if (matched && matched.id !== selectedFactoryId) {
+        applyFactoryProfile(matched, `រកឃើញអូតូតាមផ្នែកបុគ្គលិក៖ "${matched.name}"`, false);
+      }
+    }
+  };
+
+  const handleSaveCurrentFactory = async () => {
+    if (!companyName.trim()) {
+      Swal.fire({ icon: 'warning', title: 'សូមបញ្ចូលឈ្មោះរោងចក្រជាមុនសិន' });
+      return;
+    }
+    const res = await fetch('/api/factories', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: companyName.trim(),
+        fullAddress: companyAddress,
+        mlvtRegNo: enterpriseRegNo,
+        mlvtRegDate: enterpriseRegDate,
+        employerNameKh: representativeName,
+        representativeRole,
+        province: provinceName,
+        issueLocation: signLocation,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      Swal.fire({ icon: 'error', title: 'បរាជ័យ', text: data.error });
+      return;
+    }
+    const saved: FactoryProfileItem = data.factory;
+    setFactoryList((prev) => {
+      const rest = prev.filter((p) => p.id !== 'settings-default' && p.id !== saved.id && p.name !== saved.name);
+      return [saved, ...rest];
+    });
+    setSelectedFactoryId(saved.id);
+    setFactoryHint(`បានចងចាំរោងចក្រ "${saved.name}" សម្រាប់ Auto-Fill ថ្ងៃក្រោយ!`);
+  };
 
   const durationCalc = useMemo(() => calculateSuspensionDuration(startDate, endDate), [startDate, endDate]);
   const effectiveDuration = customDuration.trim() || durationCalc.labelKh;
@@ -550,6 +663,15 @@ export default function SuspensionClient({
               onSubmit={handleCreate}
               style={{ overflowY: 'auto', padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: '16px' }}
             >
+              {/* Factory Auto-Fill Selector */}
+              <FactoryQuickSelector
+                factories={factoryList}
+                selectedFactoryId={selectedFactoryId}
+                autoMatchedHint={factoryHint}
+                onSelectFactory={(f) => applyFactoryProfile(f)}
+                onSaveCurrentAsFactory={handleSaveCurrentFactory}
+              />
+
               {/* 1. Company & Ministry Recipient */}
               <div style={{ backgroundColor: '#f8fafc', padding: '14px', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
                 <div style={{ fontSize: '13px', fontWeight: 800, color: '#1e293b', marginBottom: '10px' }}>
@@ -799,7 +921,7 @@ export default function SuspensionClient({
               <SuspensionEmployeePicker
                 employees={employees}
                 selectedRows={selectedRows}
-                onChangeRows={setSelectedRows}
+                onChangeRows={handleRowsChange}
                 defaultDuration={effectiveDuration}
               />
 

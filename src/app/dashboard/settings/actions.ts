@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma'
 import { writeFile } from 'fs/promises'
 import path from 'path'
 import { revalidatePath } from 'next/cache'
+import { rememberFactoryProfile } from '@/lib/factoryProfilesServer'
 
 export async function updateSettings(formData: FormData) {
   const companyName = formData.get('companyName') as string;
@@ -40,6 +41,17 @@ export async function updateSettings(formData: FormData) {
   const autoOtThresholdMinutesRaw = formData.get('autoOtThresholdMinutes') as string;
   const autoOtEnabled = autoOtEnabledRaw === 'true' || autoOtEnabledRaw === 'on';
   const autoOtThresholdMinutes = autoOtThresholdMinutesRaw ? parseInt(autoOtThresholdMinutesRaw, 10) : 60;
+
+  const enterpriseNature = (formData.get('enterpriseNature') as string) || 'ផលិតសម្លៀកបំពាក់';
+  const tinNo = (formData.get('tinNo') as string) || '';
+  const registrationNo = (formData.get('registrationNo') as string) || '';
+  const mlvtRegNo = (formData.get('mlvtRegNo') as string) || '';
+  const mlvtRegDate = (formData.get('mlvtRegDate') as string) || '';
+  const companyAddress = (formData.get('companyAddress') as string) || '';
+  const employerNameKh = (formData.get('employerNameKh') as string) || '';
+  const employerNameEn = (formData.get('employerNameEn') as string) || '';
+  const employerGender = (formData.get('employerGender') as string) || 'MALE';
+  const representativeRole = (formData.get('representativeRole') as string) || 'នាយកក្រុមហ៊ុន / តំណាងនិយោជក';
   
   let logoUrl = undefined;
   
@@ -76,6 +88,16 @@ export async function updateSettings(formData: FormData) {
     geoFenceEnabled,
     autoOtEnabled,
     autoOtThresholdMinutes,
+    enterpriseNature,
+    tinNo,
+    registrationNo,
+    mlvtRegNo,
+    mlvtRegDate,
+    companyAddress,
+    employerNameKh,
+    employerNameEn,
+    employerGender,
+    representativeRole,
     ...(logoUrl ? { logoUrl } : {})
   };
 
@@ -87,7 +109,23 @@ export async function updateSettings(formData: FormData) {
       ...data
     }
   });
-  
+
+  await rememberFactoryProfile({
+    name: companyName,
+    enterpriseNature,
+    tinNo,
+    registrationNo,
+    mlvtRegNo,
+    mlvtRegDate,
+    fullAddress: companyAddress,
+    employerNameKh,
+    employerNameEn,
+    employerGender,
+    representativeRole,
+    phone: contactPhone,
+    isDefault: true,
+  });
+
   revalidatePath('/', 'layout');
 }
 

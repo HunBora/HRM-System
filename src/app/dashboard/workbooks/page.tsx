@@ -12,7 +12,7 @@ export default async function WorkbooksPage() {
     redirect('/login');
   }
 
-  const [certificates, employees, settings, latestContract, suspensions] = await Promise.all([
+  const [certificates, employees, settings, latestContract, suspensions, factoryProfiles] = await Promise.all([
     prisma.employmentCertificate.findMany({
       orderBy: { createdAt: 'desc' },
     }),
@@ -65,6 +65,9 @@ export default async function WorkbooksPage() {
         employeesJson: true,
       },
     }),
+    prisma.factoryProfile.findMany({
+      orderBy: [{ isDefault: 'desc' }, { name: 'asc' }],
+    }),
   ]);
 
   return (
@@ -74,6 +77,7 @@ export default async function WorkbooksPage() {
       settings={settings}
       defaultContractInfo={latestContract}
       suspensions={suspensions}
+      factories={factoryProfiles}
     />
   );
 }

@@ -19,6 +19,8 @@ import {
 } from '@/lib/suspensionUtils';
 import { PersonAutoFillSelect } from '@/components/SuspensionEmployeePicker';
 import { WorkbookEmployeePicker } from '@/components/WorkbookEmployeePicker';
+import { FactoryQuickSelector } from '@/components/FactoryProfileManager';
+import { FactoryProfileItem } from '@/lib/factoryProfiles';
 
 function safeParseWorkers(raw: string | null | undefined): WorkbookWorkerForm[] {
   if (!raw) return [];
@@ -143,11 +145,21 @@ function DottedField({
 export default function WorkbookDetailClient({
   initialCertificate,
   employees,
+  factories: initialFactories = [],
 }: {
   initialCertificate: any;
   employees: WorkbookEmployeeSource[];
+  factories?: FactoryProfileItem[];
 }) {
   const [record, setRecord] = useState(initialCertificate);
+  const [factoryList, setFactoryList] = useState<FactoryProfileItem[]>(initialFactories);
+  const [selectedFactoryId, setSelectedFactoryId] = useState<string>(() => {
+    const match = initialFactories.find(
+      (f) => f.name.toLowerCase() === (initialCertificate.enterpriseName || '').toLowerCase()
+    );
+    return match?.id || '';
+  });
+  const [factoryHint, setFactoryHint] = useState<string | null>(null);
   const [isEditMode, setIsEditMode] = useState(false);
   const [showAutoTickDrawer, setShowAutoTickDrawer] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -232,6 +244,70 @@ export default function WorkbookDetailClient({
       next[idx] = filled;
       return next;
     });
+  };
+
+  const handleApplyFactory = (f: FactoryProfileItem) => {
+    setSelectedFactoryId(f.id);
+    setEnterpriseName(f.name || '');
+    setEnterpriseNature(f.enterpriseNature || 'ផលិតសម្លៀកបំពាក់');
+    setTinNo(f.tinNo || '');
+    setRegistrationNo(f.registrationNo || '');
+    setEmployerNameKh(f.employerNameKh || '');
+    setEmployerNameEn(f.employerNameEn || '');
+    setEmployerGender(f.employerGender === 'FEMALE' ? 'FEMALE' : 'MALE');
+    setEmployerNationality(f.employerNationality || 'ខ្មែរ');
+    setEmpHouseNo(f.houseNo || '');
+    setEmpStreet(f.street || '');
+    setEmpBlock(f.block || '');
+    setEmpVillage(f.village || '');
+    setEmpCommune(f.commune || '');
+    setEmpDistrict(f.district || '');
+    setEmpProvince(f.province || 'ភ្នំពេញ');
+    setEmpPhone(f.phone || '');
+    setIssueLocation(f.issueLocation || 'រាជធានីភ្នំពេញ');
+    setFactoryHint(`បាន Auto-Fill ព័ត៌មានរោងចក្រ "${f.name}" — កុំភ្លេចចុច "💾 រក្សាទុក"!`);
+  };
+
+  const handleSaveCurrentFactory = async () => {
+    if (!enterpriseName.trim()) {
+      Swal.fire({ icon: 'warning', title: 'សូមបញ្ចូលឈ្មោះរោងចក្រជាមុនសិន' });
+      return;
+    }
+    const res = await fetch('/api/factories', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: enterpriseName.trim(),
+        enterpriseNature,
+        tinNo,
+        registrationNo,
+        employerNameKh,
+        employerNameEn,
+        employerGender,
+        employerNationality,
+        houseNo: empHouseNo,
+        street: empStreet,
+        block: empBlock,
+        village: empVillage,
+        commune: empCommune,
+        district: empDistrict,
+        province: empProvince,
+        phone: empPhone,
+        issueLocation,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      Swal.fire({ icon: 'error', title: 'បរាជ័យ', text: data.error });
+      return;
+    }
+    const saved: FactoryProfileItem = data.factory;
+    setFactoryList((prev) => {
+      const rest = prev.filter((p) => p.id !== saved.id && p.name !== saved.name);
+      return [saved, ...rest];
+    });
+    setSelectedFactoryId(saved.id);
+    setFactoryHint(`បានចងចាំរោងចក្រ "${saved.name}" សម្រាប់ Auto-Fill ថ្ងៃក្រោយ!`);
   };
 
   const handleSaveChanges = async () => {
@@ -585,6 +661,18 @@ export default function WorkbookDetailClient({
         </button>
       </div>
 
+      {factoryList.length > 0 || isEditMode ? (
+        <div className="no-print">
+          <FactoryQuickSelector
+            factories={factoryList}
+            selectedFactoryId={selectedFactoryId}
+            autoMatchedHint={factoryHint}
+            onSelectFactory={handleApplyFactory}
+            onSaveCurrentAsFactory={handleSaveCurrentFactory}
+          />
+        </div>
+      ) : null}
+
       {saveNotice && (
         <div className="no-print" style={{ backgroundColor: '#dcfce7', color: '#166534', padding: '10px 16px', borderRadius: '8px', border: '1px solid #86efac', fontWeight: 700, fontSize: '13px' }}>
           {saveNotice}
@@ -613,7 +701,7 @@ export default function WorkbookDetailClient({
           <div style={{ fontSize: '12.5px' }}>
             <strong>✏️ Live Edit Mode៖</strong> ចុច Tick ប្រអប់ភេទ/ស្ថានភាពគ្រួសារ/ទំនាក់ទំនងអាសន្ន ឬកែទិន្នន័យគ្រប់បន្ទាត់ចុចៗផ្ទាល់លើទម្រង់!
           </div>
-          <div style={{ display: 'flex', gap: '8px' }}>
+            <div style={{ display: 'flex', gap: '8px' }}>
             <button
               type="button"
               onClick={() => setWorkers((prev) => [...prev, createBlankWorkbookWorker()])}

@@ -9,13 +9,18 @@ export default async function SettingsPage({ searchParams }: { searchParams?: Pr
     redirect('/dashboard');
   }
   const resolvedParams = searchParams ? await searchParams : undefined;
-  const settings = await prisma.companySettings.findUnique({
-    where: { id: 'default' }
-  });
+  const [settings, factories] = await Promise.all([
+    prisma.companySettings.findUnique({
+      where: { id: 'default' },
+    }),
+    prisma.factoryProfile.findMany({
+      orderBy: [{ isDefault: 'desc' }, { name: 'asc' }],
+    }),
+  ]);
 
   return (
     <div>
-      <UnifiedSettingsHub settings={settings} initialTab={resolvedParams?.tab} />
+      <UnifiedSettingsHub settings={settings} factories={factories} initialTab={resolvedParams?.tab} />
     </div>
   );
 }

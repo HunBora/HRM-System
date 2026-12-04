@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSession } from '@/lib/session';
 import { recordAudit } from '@/lib/audit';
+import { rememberFactoryProfile } from '@/lib/factoryProfilesServer';
 
 export async function GET(
   request: Request,
@@ -89,6 +90,26 @@ export async function PUT(
       targetId: updated.id,
       targetName: updated.refNo,
       details: `Updated MLVT Employment Certificate ${updated.refNo} (${updated.totalWorkers} workers)`,
+    });
+
+    await rememberFactoryProfile({
+      name: updated.enterpriseName,
+      enterpriseNature: updated.enterpriseNature,
+      tinNo: updated.tinNo,
+      registrationNo: updated.registrationNo,
+      employerNameKh: updated.employerNameKh,
+      employerNameEn: updated.employerNameEn,
+      employerGender: updated.employerGender,
+      employerNationality: updated.employerNationality,
+      houseNo: updated.empHouseNo,
+      street: updated.empStreet,
+      block: updated.empBlock,
+      village: updated.empVillage,
+      commune: updated.empCommune,
+      district: updated.empDistrict,
+      province: updated.empProvince,
+      phone: updated.empPhone,
+      issueLocation: updated.issueLocation,
     });
 
     return NextResponse.json({ success: true, certificate: updated });

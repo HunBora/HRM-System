@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSession } from '@/lib/session';
 import { recordAudit } from '@/lib/audit';
+import { rememberFactoryProfile } from '@/lib/factoryProfilesServer';
 import {
   computeWorkerCounts,
   DEFAULT_SUSPENSION_ATTACHMENTS,
@@ -165,6 +166,16 @@ export async function POST(request: Request) {
       targetId: created.id,
       targetName: `${created.refNo} (${counts.totalWorkers} workers)`,
       details: `Created MLVT Work Suspension Request ${created.refNo} for ${counts.totalWorkers} employees`,
+    });
+
+    await rememberFactoryProfile({
+      name: created.companyName,
+      mlvtRegNo: created.enterpriseRegNo,
+      mlvtRegDate: created.enterpriseRegDate,
+      fullAddress: created.companyAddress,
+      employerNameKh: created.representativeName,
+      representativeRole: created.representativeRole,
+      issueLocation: created.signLocation,
     });
 
     return NextResponse.json({ success: true, suspension: created }, { status: 201 });

@@ -12,7 +12,7 @@ export default async function SuspensionsPage() {
     redirect('/login');
   }
 
-  const [suspensions, employees, settings, latestContract] = await Promise.all([
+  const [suspensions, employees, settings, latestContract, factoryProfiles] = await Promise.all([
     prisma.suspensionRequest.findMany({
       orderBy: { createdAt: 'desc' },
     }),
@@ -51,6 +51,9 @@ export default async function SuspensionsPage() {
         representativeRole: true,
       },
     }),
+    prisma.factoryProfile.findMany({
+      orderBy: [{ isDefault: 'desc' }, { name: 'asc' }],
+    }),
   ]);
 
   return (
@@ -59,6 +62,7 @@ export default async function SuspensionsPage() {
       employees={employees}
       settings={settings}
       defaultContractInfo={latestContract}
+      factories={factoryProfiles}
       userRole={session.role}
     />
   );

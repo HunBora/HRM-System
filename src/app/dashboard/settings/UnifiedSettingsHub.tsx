@@ -7,15 +7,18 @@ import PayrollSettingsManager from '@/components/PayrollSettingsManager';
 import AdvanceSalarySettingsManager from '@/components/AdvanceSalarySettingsManager';
 import KpiSettingsManager from '@/components/KpiSettingsManager';
 import WorkflowManualManager from '@/components/WorkflowManualManager';
+import { FactoryProfileManager } from '@/components/FactoryProfileManager';
+import { FactoryProfileItem } from '@/lib/factoryProfiles';
 
 interface UnifiedSettingsHubProps {
   settings: any;
+  factories?: FactoryProfileItem[];
   initialTab?: string;
 }
 
-export default function UnifiedSettingsHub({ settings, initialTab }: UnifiedSettingsHubProps) {
-  const [activeTab, setActiveTab] = useState<'general' | 'groups' | 'payroll' | 'advance' | 'kpi' | 'manual'>(
-    initialTab && ['general', 'groups', 'payroll', 'advance', 'kpi', 'manual'].includes(initialTab)
+export default function UnifiedSettingsHub({ settings, factories = [], initialTab }: UnifiedSettingsHubProps) {
+  const [activeTab, setActiveTab] = useState<'general' | 'factories' | 'groups' | 'payroll' | 'advance' | 'kpi' | 'manual'>(
+    initialTab && ['general', 'factories', 'groups', 'payroll', 'advance', 'kpi', 'manual'].includes(initialTab)
       ? (initialTab as any)
       : 'general'
   );
@@ -28,6 +31,14 @@ export default function UnifiedSettingsHub({ settings, initialTab }: UnifiedSett
       fullTitle: 'ការកំណត់ទូទៅ & Telegram (General & Bot)',
       icon: '⚙️',
       badge: 'មេ',
+    },
+    {
+      id: 'factories' as const,
+      labelKh: 'រោងចក្រ / សហគ្រាស',
+      labelEn: 'Factories',
+      fullTitle: 'រោងចក្រ / សហគ្រាស (TIN, Reg No. Auto-Fill)',
+      icon: '🏭',
+      badge: `${factories.length || 0}`,
     },
     {
       id: 'groups' as const,
@@ -155,6 +166,15 @@ export default function UnifiedSettingsHub({ settings, initialTab }: UnifiedSett
         {activeTab === 'general' && (
           <div>
             <SettingsForm settings={settings} />
+          </div>
+        )}
+
+        {activeTab === 'factories' && (
+          <div className="card" style={{ padding: '24px', borderRadius: '12px' }}>
+            <FactoryProfileManager
+              initialFactories={factories}
+              defaultCompanyName={settings?.companyName || ''}
+            />
           </div>
         )}
 

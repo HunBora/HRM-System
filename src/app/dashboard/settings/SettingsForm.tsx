@@ -328,6 +328,134 @@ export default function SettingsForm({ settings }: { settings: any }) {
         />
       </div>
 
+      {/* ព័ត៌មានចុះបញ្ជីក្រុមហ៊ុន (TIN & Registration No. សម្រាប់ Auto-Fill ទម្រង់ក្រសួង) */}
+      <div style={{ backgroundColor: '#f8fafc', padding: '16px', borderRadius: '10px', border: '1px solid #cbd5e1', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
+          <div>
+            <h3 className="kh-text" style={{ margin: 0, fontSize: '0.98rem', fontWeight: 700, color: '#0f172a' }}>
+              🏛️ ព័ត៌មានចុះបញ្ជីក្រុមហ៊ុន / រោងចក្រ (Auto-Fill សៀវភៅការងារ &amp; ព្យួរការងារ)
+            </h3>
+            <p style={{ margin: '2px 0 0', fontSize: '0.78rem', color: '#64748b' }}>
+              បំពេញម្តងនៅទីនេះ (ឬបន្ថែមរោងចក្រច្រើនក្នុងផ្ទាំង &quot;🏭 រោងចក្រ / សហគ្រាស&quot;) ដើម្បីរត់ Auto-Fill ដោយមិនបាច់វាយ!
+            </p>
+          </div>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '10px' }}>
+          <div>
+            <label style={{ fontSize: '0.82rem', fontWeight: 600, display: 'block', marginBottom: '4px', color: '#0369a1' }}>
+              លេខអត្តសញ្ញាណកម្មសារពើពន្ធ (TIN)
+            </label>
+            <input
+              type="text"
+              name="tinNo"
+              defaultValue={settings?.tinNo || ''}
+              placeholder="ឧ. K001-901234567"
+              style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #7dd3fc', backgroundColor: '#f0f9ff', fontSize: '0.9rem' }}
+            />
+          </div>
+          <div>
+            <label style={{ fontSize: '0.82rem', fontWeight: 600, display: 'block', marginBottom: '4px', color: '#15803d' }}>
+              លេខចុះបញ្ជីពាណិជ្ជកម្ម (MOC Registration No.)
+            </label>
+            <input
+              type="text"
+              name="registrationNo"
+              defaultValue={settings?.registrationNo || ''}
+              placeholder="ឧ. Co. 1234 KH/2020 ឬ 1000123456"
+              style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #86efac', backgroundColor: '#f0fdf4', fontSize: '0.9rem' }}
+            />
+          </div>
+          <div>
+            <label style={{ fontSize: '0.82rem', fontWeight: 600, display: 'block', marginBottom: '4px' }}>
+              លេខចុះបញ្ជីក្រសួងការងារ (MLVT Reg No.)
+            </label>
+            <input
+              type="text"
+              name="mlvtRegNo"
+              defaultValue={settings?.mlvtRegNo || ''}
+              placeholder="ឧ. ០១២៣/២៦ ស.ជ.ន"
+              style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid var(--border-color)', fontSize: '0.9rem' }}
+            />
+          </div>
+          <div>
+            <label style={{ fontSize: '0.82rem', fontWeight: 600, display: 'block', marginBottom: '4px' }}>
+              ប្រភេទសហគ្រាស (Nature of Enterprise)
+            </label>
+            <input
+              type="text"
+              name="enterpriseNature"
+              defaultValue={settings?.enterpriseNature || 'ផលិតសម្លៀកបំពាក់'}
+              style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid var(--border-color)', fontSize: '0.9rem' }}
+            />
+          </div>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '10px' }}>
+          <div>
+            <label style={{ fontSize: '0.82rem', fontWeight: 600, display: 'block', marginBottom: '4px' }}>
+              ឈ្មោះម្ចាស់/តំណាង (ខ្មែរ)
+            </label>
+            <input
+              type="text"
+              name="employerNameKh"
+              defaultValue={settings?.employerNameKh || ''}
+              placeholder="ឧ. ហ៊ុន បូរ៉ា"
+              style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid var(--border-color)', fontSize: '0.9rem' }}
+            />
+          </div>
+          <div>
+            <label style={{ fontSize: '0.82rem', fontWeight: 600, display: 'block', marginBottom: '4px' }}>
+              Name in Latin (ម្ចាស់/តំណាង)
+            </label>
+            <input
+              type="text"
+              name="employerNameEn"
+              defaultValue={settings?.employerNameEn || ''}
+              placeholder="ឧ. HUN BORA"
+              style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid var(--border-color)', fontSize: '0.9rem' }}
+            />
+          </div>
+          <div>
+            <label style={{ fontSize: '0.82rem', fontWeight: 600, display: 'block', marginBottom: '4px' }}>
+              ភេទ (តំណាង)
+            </label>
+            <select
+              name="employerGender"
+              defaultValue={settings?.employerGender || 'MALE'}
+              style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid var(--border-color)', fontSize: '0.9rem' }}
+            >
+              <option value="MALE">ប្រុស / Male</option>
+              <option value="FEMALE">ស្រី / Female</option>
+            </select>
+          </div>
+          <div>
+            <label style={{ fontSize: '0.82rem', fontWeight: 600, display: 'block', marginBottom: '4px' }}>
+              តួនាទីតំណាង (Representative Role)
+            </label>
+            <input
+              type="text"
+              name="representativeRole"
+              defaultValue={settings?.representativeRole || 'នាយកក្រុមហ៊ុន / តំណាងនិយោជក'}
+              style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid var(--border-color)', fontSize: '0.9rem' }}
+            />
+          </div>
+        </div>
+
+        <div>
+          <label style={{ fontSize: '0.82rem', fontWeight: 600, display: 'block', marginBottom: '4px' }}>
+            អាសយដ្ឋានរោងចក្រ / សហគ្រាសពេញ (Factory Address)
+          </label>
+          <input
+            type="text"
+            name="companyAddress"
+            defaultValue={settings?.companyAddress || ''}
+            placeholder="ឧ. ផ្ទះលេខ 444 ផ្លូវ 111 ក្រុម 111 ភូមិ 111 ឃុំ-សង្កាត់ 11 ក្រុង-ស្រុក-ខណ្ឌ 11 រាជធានី-ខេត្ត ភ្នំពេញ"
+            style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid var(--border-color)', fontSize: '0.9rem' }}
+          />
+        </div>
+      </div>
+
       <div>
         <label className="kh-text" style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>និមិត្តសញ្ញាក្រុមហ៊ុន (Company Logo)</label>
         {preview && (

@@ -290,6 +290,18 @@ model CompanySettings {
   autoOtEnabled             Boolean? @default(true)
   autoOtThresholdMinutes    Int?     @default(60)
 
+  // Company / Enterprise Legal Registration Info (Auto-Fill for MLVT & Workbook Forms)
+  enterpriseNature          String?  @default("ផលិតសម្លៀកបំពាក់")
+  tinNo                     String?
+  registrationNo            String?
+  mlvtRegNo                 String?
+  mlvtRegDate               String?
+  companyAddress            String?
+  employerNameKh            String?
+  employerNameEn            String?
+  employerGender            String?  @default("MALE")
+  representativeRole        String?  @default("នាយកក្រុមហ៊ុន / តំណាងនិយោជក")
+
   updatedAt         DateTime @updatedAt
 }
 
@@ -1147,6 +1159,39 @@ model EmploymentCertificate {
   status              String   @default("DRAFT") // DRAFT, ISSUED, ARCHIVED
   notes               String?  @db.Text
 
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+}
+
+// ==========================================
+// FACTORY / ENTERPRISE PROFILES (រោងចក្រ / សហគ្រាស)
+// រក្សាទុក TIN, លេខចុះបញ្ជីពាណិជ្ជកម្ម, អាសយដ្ឋាន និងតំណាងរោងចក្រ ដើម្បី Auto-Fill តាមរោងចក្រនីមួយៗ
+// ==========================================
+model FactoryProfile {
+  id                  String   @id @default(uuid())
+  name                String   @unique
+  nameKh              String?
+  enterpriseNature    String   @default("ផលិតសម្លៀកបំពាក់")
+  tinNo               String?
+  registrationNo      String?
+  mlvtRegNo           String?
+  mlvtRegDate         String?
+  employerNameKh      String?
+  employerNameEn      String?
+  employerGender      String   @default("MALE")
+  employerNationality String   @default("ខ្មែរ")
+  representativeRole  String?  @default("នាយកក្រុមហ៊ុន / តំណាងនិយោជក")
+  houseNo             String?
+  street              String?
+  block               String?
+  village             String?
+  commune             String?
+  district            String?
+  province            String?  @default("ភ្នំពេញ")
+  phone               String?
+  issueLocation       String?  @default("រាជធានីភ្នំពេញ")
+  departmentKeywords  String?  // Comma-separated keywords to auto-detect factory by employee department/line
+  isDefault           Boolean  @default(false)
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt
 }

@@ -77,6 +77,12 @@ export async function PUT(
       'customBodyRequest',
       'customClosing',
       'page2Orientation',
+      'meetingLocation',
+      'meetingTime',
+      'meetingAllowanceNote',
+      'noticeRefNo',
+      'noticeBodyExtra',
+      'evidenceSummary',
       'status',
       'notes',
     ];
@@ -90,12 +96,31 @@ export async function PUT(
     if (body.startDate) data.startDate = new Date(body.startDate);
     if (body.endDate) data.endDate = new Date(body.endDate);
     if (body.signDate) data.signDate = new Date(body.signDate);
+    if (body.noticeDate) data.noticeDate = new Date(body.noticeDate);
     if (body.rowsPerPage !== undefined) data.rowsPerPage = Number(body.rowsPerPage) || 10;
 
     if (body.attachments !== undefined) {
       data.attachmentsJson = Array.isArray(body.attachments)
         ? JSON.stringify(body.attachments)
         : String(body.attachments);
+    }
+
+    if (body.meetingAttendees !== undefined) {
+      data.meetingAttendeesJson = Array.isArray(body.meetingAttendees)
+        ? JSON.stringify(body.meetingAttendees)
+        : String(body.meetingAttendees);
+    }
+
+    if (body.meetingResolutions !== undefined) {
+      data.meetingResolutionsJson = Array.isArray(body.meetingResolutions)
+        ? JSON.stringify(body.meetingResolutions)
+        : String(body.meetingResolutions);
+    }
+
+    if (body.evidenceFiles !== undefined) {
+      data.evidenceFilesJson = Array.isArray(body.evidenceFiles)
+        ? JSON.stringify(body.evidenceFiles)
+        : String(body.evidenceFiles);
     }
 
     if (body.employees !== undefined) {

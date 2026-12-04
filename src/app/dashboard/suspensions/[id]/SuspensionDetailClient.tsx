@@ -18,12 +18,15 @@ import {
   SUSPENSION_STATUS_MAP,
   toKhmerDigits,
   buildSuspensionReasonParagraph,
+  MeetingAttendee,
+  EvidenceFileItem,
 } from '@/lib/suspensionUtils';
 import { generateSuspensionDocxBlob } from '@/lib/suspensionDocx';
 import {
   PersonAutoFillSelect,
   SuspensionEmployeePicker,
 } from '@/components/SuspensionEmployeePicker';
+import { SuspensionDossierSheets } from '@/components/SuspensionDossierSheets';
 
 function safeParseJsonArray<T>(raw: string | null | undefined, fallback: T[]): T[] {
   if (!raw) return fallback;
@@ -143,6 +146,60 @@ export default function SuspensionDetailClient({
   const [fontFamilyMode, setFontFamilyMode] = useState<'siemreap' | 'battambang' | 'noto'>('siemreap');
   const [fontSizePt, setFontSizePt] = useState<number>(10.5);
   const [status, setStatus] = useState<string>(initialSuspension.status || 'DRAFT');
+  const [activeDocTab, setActiveDocTab] = useState<'ALL' | 'LETTER' | 'LIST' | 'MINUTES' | 'NOTICE' | 'EVIDENCE'>('ALL');
+
+  // Dossier Attachment 2: Meeting Minutes
+  const [meetingLocation, setMeetingLocation] = useState<string>(
+    initialSuspension.meetingLocation || initialSuspension.companyAddress || 'បន្ទប់ប្រជុំរោងចក្រ'
+  );
+  const [meetingTime, setMeetingTime] = useState<string>(initialSuspension.meetingTime || '០៩:០០ ព្រឹក');
+  const [meetingAttendees, setMeetingAttendees] = useState<MeetingAttendee[]>(() => {
+    const parsed = safeParseJsonArray<MeetingAttendee>(initialSuspension.meetingAttendeesJson, []);
+    if (parsed.length > 0) return parsed;
+    return [
+      {
+        id: 'att-1',
+        name: initialSuspension.representativeName || 'តំណាងនិយោជក',
+        role: initialSuspension.representativeRole || 'នាយកក្រុមហ៊ុន / តំណាងនិយោជក',
+        side: 'EMPLOYER',
+      },
+      {
+        id: 'att-2',
+        name: initialSuspension.preparerName || 'ប្រធានផ្នែកធនធានមនុស្ស',
+        role: initialSuspension.preparerTitle || 'ប្រធានផ្នែករដ្ឋបាល / ធនធានមនុស្ស',
+        side: 'EMPLOYER',
+      },
+      {
+        id: 'att-3',
+        name: initialSuspension.unionRepName || 'តំណាងកម្មករនិយោជិត / សហជីព',
+        role: initialSuspension.unionRepTitle || 'តំណាងកម្មករនិយោជិត / សហជីព',
+        side: 'WORKER',
+      },
+    ];
+  });
+  const [meetingAllowanceNote, setMeetingAllowanceNote] = useState<string>(
+    initialSuspension.meetingAllowanceNote || ''
+  );
+  const [meetingResolutions, setMeetingResolutions] = useState<string[]>(
+    safeParseJsonArray<string>(initialSuspension.meetingResolutionsJson, [])
+  );
+
+  // Dossier Attachment 3: Notice to Workers
+  const [noticeRefNo, setNoticeRefNo] = useState<string>(initialSuspension.noticeRefNo || '');
+  const [noticeDate, setNoticeDate] = useState<string>(
+    toInputDate(initialSuspension.noticeDate || initialSuspension.signDate)
+  );
+  const [noticeBodyExtra, setNoticeBodyExtra] = useState<string>(
+    initialSuspension.noticeBodyExtra || ''
+  );
+
+  // Dossier Attachment 4: Supporting Evidence
+  const [evidenceSummary, setEvidenceSummary] = useState<string>(
+    initialSuspension.evidenceSummary || ''
+  );
+  const [evidenceFiles, setEvidenceFiles] = useState<EvidenceFileItem[]>(
+    safeParseJsonArray<EvidenceFileItem>(initialSuspension.evidenceFilesJson, [])
+  );
 
   const bodyFontCss =
     fontFamilyMode === 'battambang'
@@ -357,6 +414,16 @@ export default function SuspensionDetailClient({
         customClosing: useCustomParagraphs ? customClosing : null,
         page2Orientation,
         rowsPerPage,
+        meetingLocation,
+        meetingTime,
+        meetingAttendees,
+        meetingAllowanceNote,
+        meetingResolutions,
+        noticeRefNo,
+        noticeDate,
+        noticeBodyExtra,
+        evidenceSummary,
+        evidenceFiles,
         status,
       };
 
@@ -421,6 +488,17 @@ export default function SuspensionDetailClient({
         customBodyReason: useCustomParagraphs ? customBodyReason : undefined,
         customBodyRequest: useCustomParagraphs ? customBodyRequest : undefined,
         customClosing: useCustomParagraphs ? customClosing : undefined,
+        includeDossierPack: true,
+        meetingLocation,
+        meetingTime,
+        meetingAttendees,
+        meetingAllowanceNote,
+        meetingResolutions,
+        noticeRefNo,
+        noticeDate,
+        noticeBodyExtra,
+        evidenceSummary,
+        evidenceFiles,
       });
 
       const url = URL.createObjectURL(blob);
@@ -1101,6 +1179,55 @@ export default function SuspensionDetailClient({
         </div>
       )}
 
+      {/* Dossier Pack Tabs (សំណុំឯកសារភ្ជាប់អនុលោមតាមក្រសួង) */}
+      <div
+        className="no-print"
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: '6px',
+          flexWrap: 'wrap',
+          backgroundColor: '#ffffff',
+          padding: '10px 14px',
+          borderRadius: '10px',
+          border: '1px solid #cbd5e1',
+          boxShadow: '0 1px 4px rgba(0,0,0,0.03)',
+        }}
+      >
+        <span style={{ fontSize: '12px', fontWeight: 800, color: '#0f172a', marginRight: '4px' }}>
+          📁 សំណុំឯកសារក្រសួង៖
+        </span>
+        {[
+          { id: 'ALL', label: '📚 ទាំងអស់ (Full Pack)' },
+          { id: 'LETTER', label: '១. លិខិតស្នើសុំក្រសួង' },
+          { id: 'LIST', label: `២. បញ្ជីឈ្មោះកម្មករ (${rows.length})` },
+          { id: 'MINUTES', label: '៣. កំណត់ហេតុប្រជុំព្រមព្រៀង' },
+          { id: 'NOTICE', label: '៤. សេចក្តីជូនដំណឹងកម្មករ' },
+          { id: 'EVIDENCE', label: `៥. ភស្តុតាងមូលហេតុ (${evidenceFiles.length})` },
+        ].map((tab) => {
+          const isActive = activeDocTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveDocTab(tab.id as any)}
+              style={{
+                padding: '6px 12px',
+                borderRadius: '7px',
+                fontSize: '12px',
+                fontWeight: 700,
+                border: isActive ? 'none' : '1px solid #cbd5e1',
+                backgroundColor: isActive ? '#1e40af' : '#f8fafc',
+                color: isActive ? '#ffffff' : '#334155',
+                cursor: 'pointer',
+              }}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
       {/* Printable A4 Sheets Canvas */}
       <div
         className="suspension-canvas-bg"
@@ -1123,6 +1250,7 @@ export default function SuspensionDetailClient({
           {/* ==============================================================
               PAGE 1: OFFICIAL LETTER TO MLVT (A4 PORTRAIT - FIT 1 PAGE)
               ============================================================== */}
+          {(activeDocTab === 'ALL' || activeDocTab === 'LETTER') && (
           <div
             className="suspension-print-sheet suspension-sheet-portrait"
             data-orientation="portrait"
@@ -1630,11 +1758,12 @@ export default function SuspensionDetailClient({
               </table>
             </div>
           </div>
+          )}
 
           {/* ==============================================================
               PAGE 2+: EMPLOYEE SUSPENSION LIST (11 COLUMNS, FIT-PAGE SETUP)
               ============================================================== */}
-          {paginatedPages.map((page, pageIdx) => {
+          {(activeDocTab === 'ALL' || activeDocTab === 'LIST') && paginatedPages.map((page, pageIdx) => {
             const isLastPage = pageIdx === paginatedPages.length - 1;
             const isLandscape = page2Orientation === 'landscape';
 
@@ -2125,6 +2254,71 @@ export default function SuspensionDetailClient({
               </div>
             );
           })}
+
+          {/* ==============================================================
+              DOSSIER ATTACHMENTS 2, 3, 4 (MEETING MINUTES, WORKER NOTICE, EVIDENCE)
+              ============================================================== */}
+          {(activeDocTab === 'ALL' ||
+            activeDocTab === 'MINUTES' ||
+            activeDocTab === 'NOTICE' ||
+            activeDocTab === 'EVIDENCE') && (
+          <SuspensionDossierSheets
+            visibleTab={
+              activeDocTab === 'MINUTES' ||
+              activeDocTab === 'NOTICE' ||
+              activeDocTab === 'EVIDENCE'
+                ? activeDocTab
+                : 'ALL'
+            }
+            isEditMode={isEditMode}
+            bodyFontCss={bodyFontCss}
+            moulFontCss={moulFontCss}
+            bodyPx={bodyPx}
+            tablePx={tablePx}
+            fontSizePt={fontSizePt}
+            fitScale={fitScale}
+            employees={employees}
+            companyName={companyName}
+            companyAddress={companyAddress}
+            letterNo={letterNo}
+            refNo={record.refNo}
+            reasonCategory={reasonCategory}
+            reasonText={reasonText}
+            totalKh={totalKh}
+            femaleKh={femaleKh}
+            durationLabel={effectiveDuration}
+            startDate={startDate}
+            endDate={endDate}
+            signLocation={signLocation}
+            signDate={signDate}
+            signatoryTitle={signatoryTitle}
+            signatoryName={signatoryName}
+            unionRepName={unionRepName}
+            meetingMinutesDate={meetingMinutesDate}
+            setMeetingMinutesDate={setMeetingMinutesDate}
+            meetingLocation={meetingLocation}
+            setMeetingLocation={setMeetingLocation}
+            meetingTime={meetingTime}
+            setMeetingTime={setMeetingTime}
+            meetingAttendees={meetingAttendees}
+            setMeetingAttendees={setMeetingAttendees}
+            meetingAllowanceNote={meetingAllowanceNote}
+            setMeetingAllowanceNote={setMeetingAllowanceNote}
+            meetingResolutions={meetingResolutions}
+            setMeetingResolutions={setMeetingResolutions}
+            noticeRefNo={noticeRefNo}
+            setNoticeRefNo={setNoticeRefNo}
+            noticeDate={noticeDate}
+            setNoticeDate={setNoticeDate}
+            noticeBodyExtra={noticeBodyExtra}
+            setNoticeBodyExtra={setNoticeBodyExtra}
+            evidenceSummary={evidenceSummary}
+            setEvidenceSummary={setEvidenceSummary}
+            evidenceFiles={evidenceFiles}
+            setEvidenceFiles={setEvidenceFiles}
+            companyLogo={settings?.logoUrl}
+          />
+          )}
         </div>
       </div>
     </div>

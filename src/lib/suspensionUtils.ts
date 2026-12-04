@@ -320,3 +320,50 @@ export const SUSPENSION_STATUS_MAP: Record<
   COMPLETED: { labelKh: 'បញ្ចប់ការព្យួរ', labelEn: 'Completed', bg: '#ede9fe', color: '#6d28d9' },
   CANCELLED: { labelKh: 'បានបោះបង់', labelEn: 'Cancelled', bg: '#fee2e2', color: '#b91c1c' }
 };
+
+export interface MeetingAttendee {
+  id: string;
+  name: string;
+  role: string;
+  side: 'EMPLOYER' | 'WORKER';
+}
+
+export interface EvidenceFileItem {
+  id: string;
+  title: string;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  dataUrl: string;
+  uploadedAt: string;
+}
+
+export function getDefaultMeetingResolutions(params: {
+  totalKh: string;
+  femaleKh: string;
+  durationLabel: string;
+  startStr: string;
+  endStr: string;
+}): string[] {
+  return [
+    `ភាគីនិយោជក និងភាគីតំណាងកម្មករនិយោជិត/សហជីព បានពិភាក្សា និងឯកភាពគ្នាព្យួរកិច្ចសន្យាការងារបណ្តោះអាសន្នសម្រាប់កម្មករនិយោជិតចំនួន ${params.totalKh} នាក់ (ស្រី ${params.femaleKh} នាក់) រយៈពេល ${params.durationLabel} ចាប់ពីថ្ងៃទី ${params.startStr} ដល់ថ្ងៃទី ${params.endStr}។`,
+    'ក្នុងអំឡុងពេលព្យួរកិច្ចសន្យាការងារ អតីតភាពការងារ និងកិច្ចសន្យាការងាររបស់កម្មករនិយោជិតត្រូវបានរក្សាទុកនៅដដែល ដោយអនុលោមតាមមាត្រា ៧១ នៃច្បាប់ស្តីពីការងារ។',
+    'និយោជកត្រូវជូនដំណឹងជាលាយលក្ខណ៍អក្សរដល់កម្មករនិយោជិត និងដាក់សំណើសុំការអនុញ្ញាតពីក្រសួង/មន្ទីរការងារ និងបណ្តុះបណ្តាលវិជ្ជាជីវៈ ព្រមទាំងអនុវត្តលក្ខខណ្ឌ ប.ស.ស. និងប្រាក់ឧបត្ថម្ភ (ប្រសិនបើមាន) តាមបទប្បញ្ញត្តិជាធរមាន។',
+    'ក្រោយបញ្ចប់រយៈពេលព្យួរកិច្ចសន្យាការងារ កម្មករនិយោជិតត្រូវត្រឡប់ចូលបំពេញការងារវិញជាធម្មតា ឬអាចទាក់ទងផ្នែកធនធានមនុស្សប្រសិនបើមានការកែប្រែកាលបរិច្ឆេទ។'
+  ];
+}
+
+export function getDefaultEvidenceSummary(reasonCategory: string, reasonText: string): string {
+  const catDescriptions: Record<string, string> = {
+    ECONOMIC:
+      '១. លិខិត ឬអ៊ីមែលបញ្ជាក់ពីការលុបចោល/ពន្យារពេលការបញ្ជាទិញពីអតិថិជនក្រៅប្រទេស (Buyer PO Cancellation / Postponement)\n២. របាយការណ៍ផែនការផលិតកម្មប្រចាំខែដែលបង្ហាញពីការថយចុះបរិមាណការងារ\n៣. ឯកសារហិរញ្ញវត្ថុ ឬកំណត់ត្រាដំណើរការខ្សែសង្វាក់ផលិតកម្មពាក់ព័ន្ធ',
+    RAW_MATERIAL:
+      '១. លិខិតជូនដំណឹងពីអ្នកផ្គត់ផ្គង់ស្តីពីការយឺតយ៉ាវការដឹកជញ្ជូនវត្ថុធាតុដើម\n២. របាយការណ៍ស្តុកវត្ថុធាតុដើមក្នុងឃ្លាំងបច្ចុប្បន្ន\n៣. កំណត់ត្រាផែនការផលិតកម្មដែលផ្អាករង់ចាំវត្ថុធាតុដើម',
+    MACHINERY:
+      '១. របាយការណ៍ត្រួតពិនិត្យបច្ចេកទេសស្តីពីការខូចខាត ឬតម្រូវការថែទាំគ្រឿងចក្រ\n២. វិក្កយបត្រ/កិច្ចសន្យាជួសជុលគ្រឿងចក្រ និងរូបភាពជាក់ស្តែង\n៣. ផែនការជួសជុល និងកាលវិភាគដំណើរការផលិតកម្មឡើងវិញ',
+    TECHNICAL:
+      '១. របាយការណ៍បច្ចេកទេសស្តីពីការកែសម្រួលខ្សែចង្វាក់ផលិតកម្ម\n២. កាលវិភាគអនុវត្តការកែលម្អបច្ចេកទេស និងសុវត្ថិភាពរោងចក្រ',
+  };
+  const list = catDescriptions[reasonCategory] || catDescriptions.ECONOMIC;
+  return `មូលហេតុស្នើសុំព្យួរការងារ៖ ${reasonText || '---'}\n\nបញ្ជីឯកសារភស្តុតាងភ្ជាប់៖\n${list}`;
+}

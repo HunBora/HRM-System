@@ -1088,6 +1088,22 @@ model SuspensionRequest {
   page2Orientation      String    @default("landscape") // landscape | portrait
   rowsPerPage           Int       @default(10)
 
+  // Dossier Attachment 2: Meeting Minutes (កំណត់ហេតុប្រជុំព្រមព្រៀងជាមួយកម្មករ/សហជីព)
+  meetingLocation       String?
+  meetingTime           String?
+  meetingAttendeesJson  String?   @db.Text
+  meetingAllowanceNote  String?   @db.Text
+  meetingResolutionsJson String?  @db.Text
+
+  // Dossier Attachment 3: Notice to Workers (សេចក្តីជូនដំណឹងដល់កម្មករនិយោជិត)
+  noticeRefNo           String?
+  noticeDate            DateTime?
+  noticeBodyExtra       String?   @db.Text
+
+  // Dossier Attachment 4: Supporting Evidence (ឯកសារភស្តុតាងបញ្ជាក់មូលហេតុ)
+  evidenceSummary       String?   @db.Text
+  evidenceFilesJson     String?   @db.Text
+
   status                String    @default("DRAFT") // DRAFT, SUBMITTED, APPROVED, COMPLETED, CANCELLED
   notes                 String?   @db.Text
 

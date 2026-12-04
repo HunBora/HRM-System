@@ -852,6 +852,17 @@ export default function ResizableSidebar({ companyName, logoUrl, t, role = 'EMPL
           roles: ['ADMIN', 'HR_MANAGER', 'HR'],
         },
         {
+          href: '/dashboard/workbooks',
+          icon: '🪪',
+          labelKh: 'វិញ្ញាបនបត្រមុខរបរ (សៀវភៅការងារ)',
+          labelEn: 'Employment Book Cert (MLVT)',
+          labelZh: '劳工手册职业证明(劳工部)',
+          desc: 'វិញ្ញាបនបត្រមុខរបរកម្មករនិយោជិតខ្មែរ Auto-Tick & Auto-Fill តាមឈ្មោះសម្រាប់ធ្វើសៀវភៅការងារ',
+          descEn: 'Cambodian Employment Certificate for Employment Book & Worker Card with auto-tick & fit-page export',
+          descZh: '柬埔寨劳工部劳工证与就业证明（按姓名自动勾选及导出）',
+          roles: ['ADMIN', 'HR_MANAGER', 'HR'],
+        },
+        {
           href: '/dashboard/certificates',
           icon: '📜',
           labelKh: 'លិខិតបញ្ជាក់ផ្លូវការ',

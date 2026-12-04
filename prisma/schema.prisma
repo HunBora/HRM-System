@@ -1110,3 +1110,43 @@ model SuspensionRequest {
   createdAt             DateTime  @default(now())
   updatedAt             DateTime  @updatedAt
 }
+
+// ==========================================
+// MLVT CAMBODIAN EMPLOYMENT CERTIFICATE (វិញ្ញាបនបត្រមុខរបរកម្មករនិយោជិតខ្មែរ)
+// សម្រាប់ស្នើសុំធ្វើសៀវភៅការងារ និងបណ្ណសម្គាល់កម្មករនិយោជិតខ្មែរ
+// ==========================================
+model EmploymentCertificate {
+  id                  String   @id @default(uuid())
+  refNo               String   @unique // e.g. "WKB-202612-0001"
+
+  // Employer / Enterprise Info
+  employerNameKh      String?
+  employerNameEn      String?
+  employerGender      String   @default("MALE") // MALE | FEMALE
+  employerNationality String?  @default("ខ្មែរ")
+  enterpriseName      String
+  enterpriseNature    String?  @default("ផលិតសម្លៀកបំពាក់")
+  tinNo               String?
+  registrationNo      String?
+  empHouseNo          String?
+  empStreet           String?
+  empBlock            String?
+  empVillage          String?
+  empCommune          String?
+  empDistrict         String?
+  empProvince         String?  @default("ភ្នំពេញ")
+  empPhone            String?
+
+  issueLocation       String?  @default("រាជធានីភ្នំពេញ")
+  issueDate           DateTime @default(now())
+
+  // Batch of Workers (JSON array)
+  workersJson         String   @db.Text
+  totalWorkers        Int      @default(0)
+
+  status              String   @default("DRAFT") // DRAFT, ISSUED, ARCHIVED
+  notes               String?  @db.Text
+
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+}

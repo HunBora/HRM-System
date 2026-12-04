@@ -17,6 +17,7 @@ export interface EmployeeSource {
   phone?: string | null;
   photoUrl?: string | null;
   address?: string | null;
+  nationality?: string | null;
 }
 
 export interface SuspensionEmployeeRow {

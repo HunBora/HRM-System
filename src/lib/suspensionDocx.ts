@@ -20,6 +20,7 @@ import {
   formatKhmerDateParts,
   computeWorkerCounts,
   DEFAULT_SUSPENSION_ATTACHMENTS,
+  buildSuspensionReasonParagraph,
 } from './suspensionUtils';
 
 export interface SuspensionDocxData {
@@ -50,6 +51,8 @@ export interface SuspensionDocxData {
   preparerName: string;
   employees: SuspensionEmployeeRow[];
   page2Orientation?: 'landscape' | 'portrait';
+  fontFamilyMode?: 'siemreap' | 'battambang' | 'noto';
+  fontSizePt?: number;
   customSubject?: string;
   customIntro?: string;
   customBodyReason?: string;
@@ -57,10 +60,34 @@ export interface SuspensionDocxData {
   customClosing?: string;
 }
 
-const FONT_KH = 'Khmer OS Siemreap';
-const FONT_MOUL = 'Khmer OS Muol Light';
+const FONT_MOUL = {
+  name: 'Khmer OS Muol Light',
+  ascii: 'Times New Roman',
+  hAnsi: 'Times New Roman',
+  cs: 'Khmer OS Muol Light',
+};
 
 export async function generateSuspensionDocxBlob(data: SuspensionDocxData): Promise<Blob> {
+  const khBodyFontName =
+    data.fontFamilyMode === 'battambang'
+      ? 'Khmer OS Battambang'
+      : data.fontFamilyMode === 'noto'
+      ? 'Noto Sans Khmer'
+      : 'Khmer OS Siemreap';
+
+  const FONT_KH = {
+    name: khBodyFontName,
+    ascii: 'Times New Roman',
+    hAnsi: 'Times New Roman',
+    cs: khBodyFontName,
+  };
+
+  const basePt = data.fontSizePt || 10.5;
+  const bodySize = Math.round(basePt * 2); // 10.5pt = 21 half-points
+  const subSize = Math.round((basePt - 0.5) * 2); // 10pt = 20
+  const smallSize = Math.round((basePt - 1) * 2); // 9.5pt = 19
+  const mottoTopSize = Math.round((basePt + 1) * 2); // 11.5pt = 23
+  const mottoSubSize = Math.round(basePt * 2); // 10.5pt = 21
   const counts = computeWorkerCounts(data.employees);
   const totalKh = toKhmerDigits(counts.totalWorkers || 0);
   const femaleKh = toKhmerDigits(counts.femaleWorkers || 0);
@@ -108,9 +135,7 @@ export async function generateSuspensionDocxBlob(data: SuspensionDocxData): Prom
 
   const reasonParagraph =
     data.customBodyReason?.trim() ||
-    `បច្ចុប្បន្ន ${data.companyName || '[ឈ្មោះក្រុមហ៊ុន/សហគ្រាស]'} កំពុងជួបប្រទះនូវការលំបាកផ្នែកសេដ្ឋកិច្ច/បច្ចេកទេស ដោយសារ ${
-      data.reasonText || '[បញ្ជាក់មូលហេតុជាក់លាក់]'
-    } ដែលធ្វើឱ្យក្រុមហ៊ុនពុំអាចដំណើរការផលិតកម្ម/អាជីវកម្មជាប្រក្រតីបាន។`;
+    buildSuspensionReasonParagraph(data.companyName, data.reasonText);
 
   const requestParagraph =
     data.customBodyRequest?.trim() ||
@@ -137,8 +162,8 @@ export async function generateSuspensionDocxBlob(data: SuspensionDocxData): Prom
       children: [
         new TextRun({
           text: 'ព្រះរាជាណាចក្រកម្ពុជា',
-          bold: true,
-          size: 24,
+          bold: false,
+          size: mottoTopSize,
           font: FONT_MOUL,
           color: '0F172A',
         }),
@@ -150,8 +175,8 @@ export async function generateSuspensionDocxBlob(data: SuspensionDocxData): Prom
       children: [
         new TextRun({
           text: 'ជាតិ សាសនា ព្រះមហាក្សត្រ',
-          bold: true,
-          size: 22,
+          bold: false,
+          size: mottoSubSize,
           font: FONT_MOUL,
           color: '0F172A',
         }),
@@ -159,7 +184,7 @@ export async function generateSuspensionDocxBlob(data: SuspensionDocxData): Prom
     }),
     new Paragraph({
       alignment: AlignmentType.CENTER,
-      spacing: { after: 120 },
+      spacing: { after: 140 },
       children: [
         new TextRun({
           text: '─────── ❖ ───────',
@@ -186,7 +211,7 @@ export async function generateSuspensionDocxBlob(data: SuspensionDocxData): Prom
                     new TextRun({
                       text: data.companyName || '[ឈ្មោះក្រុមហ៊ុន / សហគ្រាស]',
                       bold: true,
-                      size: 21,
+                      size: bodySize,
                       font: FONT_KH,
                     }),
                   ],
@@ -196,7 +221,7 @@ export async function generateSuspensionDocxBlob(data: SuspensionDocxData): Prom
                   children: [
                     new TextRun({
                       text: `លេខ៖ ${data.letterNo || data.refNo || '........................................'}`,
-                      size: 20,
+                      size: bodySize,
                       font: FONT_KH,
                     }),
                   ],
@@ -206,7 +231,7 @@ export async function generateSuspensionDocxBlob(data: SuspensionDocxData): Prom
                   children: [
                     new TextRun({
                       text: `អាសយដ្ឋាន៖ ${data.companyAddress || '.....................................................'}`,
-                      size: 20,
+                      size: bodySize,
                       font: FONT_KH,
                     }),
                   ],
@@ -226,12 +251,12 @@ export async function generateSuspensionDocxBlob(data: SuspensionDocxData): Prom
     // Recipient
     new Paragraph({
       alignment: AlignmentType.CENTER,
-      spacing: { before: 60, after: 20 },
+      spacing: { before: 80, after: 30 },
       children: [
         new TextRun({
           text: 'សូមគោរពជូន',
-          bold: true,
-          size: 22,
+          bold: false,
+          size: mottoSubSize,
           font: FONT_MOUL,
         }),
       ],
@@ -242,9 +267,9 @@ export async function generateSuspensionDocxBlob(data: SuspensionDocxData): Prom
       children: [
         new TextRun({
           text: recipientFull,
-          bold: true,
-          size: 21,
-          font: FONT_KH,
+          bold: false,
+          size: mottoSubSize,
+          font: FONT_MOUL,
         }),
       ],
     }),
@@ -257,25 +282,27 @@ export async function generateSuspensionDocxBlob(data: SuspensionDocxData): Prom
         new TableRow({
           children: [
             new TableCell({
-              width: { size: 15, type: WidthType.PERCENTAGE },
+              width: { size: 14, type: WidthType.PERCENTAGE },
+              verticalAlign: VerticalAlign.TOP,
               borders: noBorder,
               children: [
                 new Paragraph({
                   spacing: { after: 80 },
                   children: [
-                    new TextRun({ text: 'កម្មវត្ថុ៖', bold: true, size: 20, font: FONT_KH }),
+                    new TextRun({ text: 'កម្មវត្ថុ៖', bold: true, size: bodySize, font: FONT_KH }),
                   ],
                 }),
               ],
             }),
             new TableCell({
-              width: { size: 85, type: WidthType.PERCENTAGE },
+              width: { size: 86, type: WidthType.PERCENTAGE },
+              verticalAlign: VerticalAlign.TOP,
               borders: noBorder,
               children: [
                 new Paragraph({
                   spacing: { after: 80 },
                   children: [
-                    new TextRun({ text: subjectLine, bold: true, size: 20, font: FONT_KH }),
+                    new TextRun({ text: subjectLine, bold: true, size: bodySize, font: FONT_KH }),
                   ],
                 }),
               ],
@@ -285,18 +312,20 @@ export async function generateSuspensionDocxBlob(data: SuspensionDocxData): Prom
         new TableRow({
           children: [
             new TableCell({
-              width: { size: 15, type: WidthType.PERCENTAGE },
+              width: { size: 14, type: WidthType.PERCENTAGE },
+              verticalAlign: VerticalAlign.TOP,
               borders: noBorder,
               children: [
                 new Paragraph({
                   children: [
-                    new TextRun({ text: 'យោង៖', bold: true, size: 20, font: FONT_KH }),
+                    new TextRun({ text: 'យោង៖', bold: true, size: bodySize, font: FONT_KH }),
                   ],
                 }),
               ],
             }),
             new TableCell({
-              width: { size: 85, type: WidthType.PERCENTAGE },
+              width: { size: 86, type: WidthType.PERCENTAGE },
+              verticalAlign: VerticalAlign.TOP,
               borders: noBorder,
               children: [
                 new Paragraph({
@@ -304,7 +333,7 @@ export async function generateSuspensionDocxBlob(data: SuspensionDocxData): Prom
                   children: [
                     new TextRun({
                       text: '- ច្បាប់ស្តីពីការងារ ត្រង់មាត្រា ៧១ និងបទប្បញ្ញត្តិពាក់ព័ន្ធជាធរមាន',
-                      size: 20,
+                      size: bodySize,
                       font: FONT_KH,
                     }),
                   ],
@@ -314,7 +343,7 @@ export async function generateSuspensionDocxBlob(data: SuspensionDocxData): Prom
                   children: [
                     new TextRun({
                       text: `- លិខិតចុះបញ្ជីការសហគ្រាស លេខ ${data.enterpriseRegNo || '.............................'} ចុះថ្ងៃទី ${data.enterpriseRegDate || '....... ខែ ............ ឆ្នាំ ២០......'}`,
-                      size: 20,
+                      size: bodySize,
                       font: FONT_KH,
                     }),
                   ],
@@ -324,7 +353,7 @@ export async function generateSuspensionDocxBlob(data: SuspensionDocxData): Prom
                   children: [
                     new TextRun({
                       text: `- កំណត់ហេតុប្រជុំពិភាក្សាជាមួយតំណាងកម្មករនិយោជិត/សហជីព ចុះថ្ងៃទី ${data.meetingMinutesDate || '....... ខែ ............ ឆ្នាំ ២០......'}`,
-                      size: 20,
+                      size: bodySize,
                       font: FONT_KH,
                     }),
                   ],
@@ -339,27 +368,27 @@ export async function generateSuspensionDocxBlob(data: SuspensionDocxData): Prom
     // Body Paragraphs
     new Paragraph({
       alignment: AlignmentType.JUSTIFIED,
-      indent: { firstLine: 520 },
-      spacing: { after: 100, line: 320 },
-      children: [new TextRun({ text: introParagraph, size: 20, font: FONT_KH })],
+      indent: { firstLine: 560 },
+      spacing: { after: 120, line: 340 },
+      children: [new TextRun({ text: introParagraph, size: bodySize, font: FONT_KH })],
     }),
     new Paragraph({
       alignment: AlignmentType.JUSTIFIED,
-      indent: { firstLine: 520 },
-      spacing: { after: 100, line: 320 },
-      children: [new TextRun({ text: reasonParagraph, size: 20, font: FONT_KH })],
+      indent: { firstLine: 560 },
+      spacing: { after: 120, line: 340 },
+      children: [new TextRun({ text: reasonParagraph, size: bodySize, font: FONT_KH })],
     }),
     new Paragraph({
       alignment: AlignmentType.JUSTIFIED,
-      indent: { firstLine: 520 },
-      spacing: { after: 100, line: 320 },
-      children: [new TextRun({ text: requestParagraph, size: 20, font: FONT_KH })],
+      indent: { firstLine: 560 },
+      spacing: { after: 120, line: 340 },
+      children: [new TextRun({ text: requestParagraph, size: bodySize, font: FONT_KH })],
     }),
     new Paragraph({
       alignment: AlignmentType.JUSTIFIED,
-      indent: { firstLine: 520 },
-      spacing: { after: 200, line: 320 },
-      children: [new TextRun({ text: closingParagraph, size: 20, font: FONT_KH })],
+      indent: { firstLine: 560 },
+      spacing: { after: 240, line: 340 },
+      children: [new TextRun({ text: closingParagraph, size: bodySize, font: FONT_KH })],
     }),
 
     // Attachments & Employer Signature Table
@@ -371,12 +400,13 @@ export async function generateSuspensionDocxBlob(data: SuspensionDocxData): Prom
           children: [
             new TableCell({
               width: { size: 52, type: WidthType.PERCENTAGE },
+              verticalAlign: VerticalAlign.TOP,
               borders: noBorder,
               children: [
                 new Paragraph({
                   spacing: { after: 40 },
                   children: [
-                    new TextRun({ text: 'ឯកសារភ្ជាប់៖', bold: true, underline: {}, size: 19, font: FONT_KH }),
+                    new TextRun({ text: 'ឯកសារភ្ជាប់៖', bold: true, underline: {}, size: subSize, font: FONT_KH }),
                   ],
                 }),
                 ...attachments.map(
@@ -384,7 +414,7 @@ export async function generateSuspensionDocxBlob(data: SuspensionDocxData): Prom
                     new Paragraph({
                       spacing: { after: 20 },
                       children: [
-                        new TextRun({ text: `- ${att}`, size: 18, font: FONT_KH }),
+                        new TextRun({ text: `- ${att}`, size: smallSize, font: FONT_KH }),
                       ],
                     })
                 ),
@@ -392,6 +422,7 @@ export async function generateSuspensionDocxBlob(data: SuspensionDocxData): Prom
             }),
             new TableCell({
               width: { size: 48, type: WidthType.PERCENTAGE },
+              verticalAlign: VerticalAlign.TOP,
               borders: noBorder,
               children: [
                 new Paragraph({
@@ -400,7 +431,7 @@ export async function generateSuspensionDocxBlob(data: SuspensionDocxData): Prom
                   children: [
                     new TextRun({
                       text: `ធ្វើនៅ ${data.signLocation || '........................'} ថ្ងៃទី ${signParts.dayKh} ខែ ${signParts.monthKh} ឆ្នាំ ${signParts.yearKh}`,
-                      size: 19,
+                      size: subSize,
                       font: FONT_KH,
                     }),
                   ],
@@ -412,7 +443,7 @@ export async function generateSuspensionDocxBlob(data: SuspensionDocxData): Prom
                     new TextRun({
                       text: data.signatoryTitle || 'នាយកក្រុមហ៊ុន / តំណាងនិយោជក',
                       bold: true,
-                      size: 20,
+                      size: bodySize,
                       font: FONT_KH,
                     }),
                   ],
@@ -424,7 +455,7 @@ export async function generateSuspensionDocxBlob(data: SuspensionDocxData): Prom
                     new TextRun({
                       text: '(ហត្ថលេខា ឈ្មោះ និងត្រាក្រុមហ៊ុន)',
                       italics: true,
-                      size: 18,
+                      size: smallSize,
                       font: FONT_KH,
                     }),
                   ],
@@ -487,7 +518,7 @@ export async function generateSuspensionDocxBlob(data: SuspensionDocxData): Prom
               new TextRun({
                 text: line,
                 bold: true,
-                size: 16,
+                size: 18,
                 font: FONT_KH,
                 color: '0F172A',
               }),
@@ -508,7 +539,7 @@ export async function generateSuspensionDocxBlob(data: SuspensionDocxData): Prom
           children: [
             new TextRun({
               text: text || '',
-              size: 16,
+              size: 18,
               font: FONT_KH,
               color: '0F172A',
             }),
@@ -575,7 +606,7 @@ export async function generateSuspensionDocxBlob(data: SuspensionDocxData): Prom
             new Paragraph({
               alignment: AlignmentType.CENTER,
               children: [
-                new TextRun({ text: 'សរុបរួម', bold: true, size: 17, font: FONT_KH }),
+                new TextRun({ text: 'សរុបរួម', bold: true, size: 19, font: FONT_KH }),
               ],
             }),
           ],
@@ -593,7 +624,7 @@ export async function generateSuspensionDocxBlob(data: SuspensionDocxData): Prom
                 new TextRun({
                   text: `កម្មករនិយោជិតសរុបចំនួន៖ ${totalKh} នាក់   (ស្រីចំនួន៖ ${femaleKh} នាក់ / ប្រុសចំនួន៖ ${maleKh} នាក់)`,
                   bold: true,
-                  size: 17,
+                  size: 19,
                   font: FONT_KH,
                 }),
               ],
@@ -611,7 +642,7 @@ export async function generateSuspensionDocxBlob(data: SuspensionDocxData): Prom
       children: [
         new TextRun({
           text: 'ព្រះរាជាណាចក្រកម្ពុជា',
-          bold: true,
+          bold: false,
           size: 22,
           font: FONT_MOUL,
         }),
@@ -623,7 +654,7 @@ export async function generateSuspensionDocxBlob(data: SuspensionDocxData): Prom
       children: [
         new TextRun({
           text: 'ជាតិ សាសនា ព្រះមហាក្សត្រ',
-          bold: true,
+          bold: false,
           size: 20,
           font: FONT_MOUL,
         }),
@@ -635,8 +666,8 @@ export async function generateSuspensionDocxBlob(data: SuspensionDocxData): Prom
       children: [
         new TextRun({
           text: 'បញ្ជីឈ្មោះកម្មករនិយោជិតស្នើសុំព្យួរកិច្ចសន្យាការងារ',
-          bold: true,
-          size: 21,
+          bold: false,
+          size: 22,
           font: FONT_MOUL,
         }),
       ],

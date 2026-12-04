@@ -267,7 +267,7 @@ export const MLVT_REASON_PRESETS: Array<{
     key: 'ECONOMIC',
     labelKh: 'ការធ្លាក់ចុះការបញ្ជាទិញ (សេដ្ឋកិច្ច)',
     labelEn: 'Drop in Customer Orders',
-    text: 'ការធ្លាក់ចុះយ៉ាងគំហុកនៃការបញ្ជាទិញពីអតិថិជនក្រៅប្រទេស ដែលធ្វើឱ្យក្រុមហ៊ុនពុំអាចដំណើរការផលិតកម្មជាប្រក្រតីបាន'
+    text: 'ការធ្លាក់ចុះយ៉ាងគំហុកនៃការបញ្ជាទិញពីអតិថិជនក្រៅប្រទេស និងវិបត្តិទីផ្សារសកល'
   },
   {
     key: 'RAW_MATERIAL',
@@ -288,6 +288,20 @@ export const MLVT_REASON_PRESETS: Array<{
     text: 'ការលំបាកផ្នែកបច្ចេកទេស និងការកែសម្រួលខ្សែចង្វាក់ផលិតកម្មឡើងវិញ'
   }
 ];
+
+export function buildSuspensionReasonParagraph(companyName: string, reasonText: string): string {
+  const co = companyName || '[ឈ្មោះក្រុមហ៊ុន/សហគ្រាស]';
+  const raw = (reasonText || '[បញ្ជាក់មូលហេតុជាក់លាក់]').trim();
+  const hasClosingClause =
+    raw.includes('ដែលធ្វើឱ្យក្រុមហ៊ុន') ||
+    raw.includes('ពុំអាចដំណើរការផលិតកម្ម');
+  const suffix = hasClosingClause
+    ? raw.endsWith('។')
+      ? ''
+      : '។'
+    : ' ដែលធ្វើឱ្យក្រុមហ៊ុនពុំអាចដំណើរការផលិតកម្ម/អាជីវកម្មជាប្រក្រតីបាន។';
+  return `បច្ចុប្បន្ន ${co} កំពុងជួបប្រទះនូវការលំបាកផ្នែកសេដ្ឋកិច្ច/បច្ចេកទេស ដោយសារ ${raw}${suffix}`;
+}
 
 export const DEFAULT_SUSPENSION_ATTACHMENTS = [
   'បញ្ជីឈ្មោះកម្មករនិយោជិតព្យួរការងារ',

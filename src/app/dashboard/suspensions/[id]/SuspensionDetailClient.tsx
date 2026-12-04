@@ -17,6 +17,7 @@ import {
   MLVT_REASON_PRESETS,
   SUSPENSION_STATUS_MAP,
   toKhmerDigits,
+  buildSuspensionReasonParagraph,
 } from '@/lib/suspensionUtils';
 import { generateSuspensionDocxBlob } from '@/lib/suspensionDocx';
 import {
@@ -139,7 +140,20 @@ export default function SuspensionDetailClient({
   const [rowsPerPage, setRowsPerPage] = useState<number>(initialSuspension.rowsPerPage || 10);
   const [padEmptyToTen, setPadEmptyToTen] = useState<boolean>(true);
   const [fitScale, setFitScale] = useState<number>(1);
+  const [fontFamilyMode, setFontFamilyMode] = useState<'siemreap' | 'battambang' | 'noto'>('siemreap');
+  const [fontSizePt, setFontSizePt] = useState<number>(10.5);
   const [status, setStatus] = useState<string>(initialSuspension.status || 'DRAFT');
+
+  const bodyFontCss =
+    fontFamilyMode === 'battambang'
+      ? "'Khmer OS Battambang', 'Battambang', 'Times New Roman', serif"
+      : fontFamilyMode === 'noto'
+      ? "'Noto Sans Khmer', 'Inter', sans-serif"
+      : "'Khmer OS Siemreap', 'Siemreap', 'Times New Roman', serif";
+
+  const moulFontCss = "'Khmer OS Muol Light', 'Moul', serif";
+  const bodyPx = Number((fontSizePt * 1.3333 * fitScale).toFixed(2));
+  const tablePx = Number(((fontSizePt - 1.5) * 1.3333 * fitScale).toFixed(2));
 
   // Inline row autocomplete search state
   const [activeRowSearchIdx, setActiveRowSearchIdx] = useState<number | null>(null);
@@ -181,11 +195,7 @@ export default function SuspensionDetailClient({
     companyAddress || '....................................................................................................................'
   } សូមគោរពជម្រាបជូន ${recipientShort} មេត្តាជ្រាបថា៖`;
 
-  const defaultReason = `បច្ចុប្បន្ន ${
-    companyName || '[ឈ្មោះក្រុមហ៊ុន/សហគ្រាស]'
-  } កំពុងជួបប្រទះនូវការលំបាកផ្នែកសេដ្ឋកិច្ច/បច្ចេកទេស ដោយសារ ${
-    reasonText || '[បញ្ជាក់មូលហេតុជាក់លាក់]'
-  } ដែលធ្វើឱ្យក្រុមហ៊ុនពុំអាចដំណើរការផលិតកម្ម/អាជីវកម្មជាប្រក្រតីបាន។`;
+  const defaultReason = buildSuspensionReasonParagraph(companyName, reasonText);
 
   const defaultRequest = `អាស្រ័យហេតុនេះ សូម ${recipientShort} មេត្តាពិនិត្យ និងអនុញ្ញាតឱ្យក្រុមហ៊ុនព្យួរកិច្ចសន្យាការងាររបស់កម្មករនិយោជិតចំនួន ${
     counts.totalWorkers > 0 ? totalKh : '............'
@@ -404,6 +414,8 @@ export default function SuspensionDetailClient({
         preparerName,
         employees: rows,
         page2Orientation,
+        fontFamilyMode,
+        fontSizePt,
         customSubject: useCustomParagraphs ? customSubject : undefined,
         customIntro: useCustomParagraphs ? customIntro : undefined,
         customBodyReason: useCustomParagraphs ? customBodyReason : undefined,
@@ -568,16 +580,17 @@ export default function SuspensionDetailClient({
         #suspension-official-doc .mlvt-grid-table td {
           border: 1px solid #1e293b !important;
           padding: 4px 5px !important;
-          line-height: 1.32 !important;
+          line-height: 1.38 !important;
           background-color: transparent !important;
           color: #0f172a !important;
-          font-size: 10.5px !important;
+          font-size: ${tablePx}px !important;
+          font-family: ${bodyFontCss} !important;
         }
         #suspension-official-doc .mlvt-grid-table th {
           background-color: #f1f5f9 !important;
           font-weight: 700 !important;
           text-align: center !important;
-          font-size: 10px !important;
+          font-size: ${Math.max(10.5, tablePx - 0.5)}px !important;
         }
         #suspension-official-doc .mlvt-grid-table tbody tr:hover {
           background-color: rgba(239, 246, 255, 0.35) !important;
@@ -589,6 +602,10 @@ export default function SuspensionDetailClient({
           padding: 2px 4px !important;
           background: transparent !important;
           color: #0f172a !important;
+          font-size: inherit !important;
+          line-height: inherit !important;
+          vertical-align: top !important;
+          font-family: inherit !important;
         }
         #suspension-official-doc .mlvt-borderless-table tbody tr:nth-child(even) {
           background: transparent !important;
@@ -870,6 +887,34 @@ export default function SuspensionDetailClient({
             </select>
           </label>
 
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+            <span>Font ក្រសួង:</span>
+            <select
+              value={fontFamilyMode}
+              onChange={(e) => setFontFamilyMode(e.target.value as 'siemreap' | 'battambang' | 'noto')}
+              style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12px' }}
+            >
+              <option value="siemreap">Khmer OS Siemreap + Muol (ស្តង់ដារក្រសួង)</option>
+              <option value="battambang">Khmer OS Battambang + Muol</option>
+              <option value="noto">Noto Sans Khmer + Moul</option>
+            </select>
+          </label>
+
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+            <span>ទំហំអក្សរ:</span>
+            <select
+              value={fontSizePt}
+              onChange={(e) => setFontSizePt(Number(e.target.value))}
+              style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12px' }}
+            >
+              <option value={10}>10pt (តូច)</option>
+              <option value={10.5}>10.5pt (ស្តង់ដារក្រសួង)</option>
+              <option value={11}>11pt</option>
+              <option value={11.5}>11.5pt</option>
+              <option value={12}>12pt (ធំ)</option>
+            </select>
+          </label>
+
           <label style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', cursor: 'pointer' }}>
             <input
               type="checkbox"
@@ -1085,16 +1130,16 @@ export default function SuspensionDetailClient({
               backgroundColor: '#ffffff',
               width: '210mm',
               minHeight: '296mm',
-              padding: '13mm 17mm',
+              padding: '15mm 18mm',
               boxSizing: 'border-box',
               boxShadow: '0 10px 28px rgba(0,0,0,0.25)',
               color: '#0f172a',
-              fontFamily: "'Noto Sans Khmer', 'Kantumruy Pro', 'Khmer OS Siemreap', sans-serif",
-              fontSize: `${12 * fitScale}px`,
-              lineHeight: 1.62,
+              fontFamily: bodyFontCss,
+              fontSize: `${bodyPx}px`,
+              lineHeight: 1.78,
               display: 'flex',
               flexDirection: 'column',
-              justifyContent: 'space-between',
+              justifyContent: 'flex-start',
             }}
           >
             <div>
@@ -1102,22 +1147,24 @@ export default function SuspensionDetailClient({
               <div style={{ textAlign: 'center' }}>
                 <div
                   style={{
-                    fontFamily: "'Moul', 'Khmer OS Muol Light', serif",
-                    fontSize: `${14 * fitScale}px`,
+                    fontFamily: moulFontCss,
+                    fontSize: `${Number(((fontSizePt + 1) * 1.3333 * fitScale).toFixed(2))}px`,
                     fontWeight: 400,
                     color: '#0f172a',
-                    letterSpacing: '0.3px',
+                    letterSpacing: '0.2px',
+                    lineHeight: 1.5,
                   }}
                 >
                   ព្រះរាជាណាចក្រកម្ពុជា
                 </div>
                 <div
                   style={{
-                    fontFamily: "'Moul', 'Khmer OS Muol Light', serif",
-                    fontSize: `${12.5 * fitScale}px`,
+                    fontFamily: moulFontCss,
+                    fontSize: `${bodyPx}px`,
                     fontWeight: 400,
                     color: '#0f172a',
                     marginTop: '2px',
+                    lineHeight: 1.5,
                   }}
                 >
                   ជាតិ សាសនា ព្រះមហាក្សត្រ
@@ -1130,7 +1177,7 @@ export default function SuspensionDetailClient({
                 <tbody>
                   <tr>
                     <td style={{ width: '65%', verticalAlign: 'top' }}>
-                      <div style={{ fontWeight: 800, fontSize: `${12.5 * fitScale}px`, color: '#0f172a' }}>
+                      <div style={{ fontWeight: 700, fontSize: `${Number((bodyPx * 1.04).toFixed(2))}px`, color: '#0f172a' }}>
                         {isEditMode ? (
                           <input
                             type="text"
@@ -1184,12 +1231,14 @@ export default function SuspensionDetailClient({
               </table>
 
               {/* Recipient */}
-              <div style={{ textAlign: 'center', margin: '8px 0 12px 0' }}>
+              <div style={{ textAlign: 'center', margin: '10px 0 14px 0' }}>
                 <div
                   style={{
-                    fontFamily: "'Moul', 'Khmer OS Muol Light', serif",
-                    fontSize: `${12.5 * fitScale}px`,
-                    marginBottom: '3px',
+                    fontFamily: moulFontCss,
+                    fontSize: `${bodyPx}px`,
+                    fontWeight: 400,
+                    marginBottom: '4px',
+                    lineHeight: 1.5,
                   }}
                 >
                   សូមគោរពជូន
@@ -1216,11 +1265,18 @@ export default function SuspensionDetailClient({
                   </div>
                 ) : (
                   <>
-                    <div style={{ fontWeight: 800, fontSize: `${12.5 * fitScale}px` }}>
+                    <div
+                      style={{
+                        fontFamily: moulFontCss,
+                        fontWeight: 400,
+                        fontSize: `${bodyPx}px`,
+                        lineHeight: 1.55,
+                      }}
+                    >
                       {recipientFullDisplay}
                     </div>
                     {recipientSubHint && (
-                      <div style={{ fontSize: `${10.5 * fitScale}px`, color: '#334155' }}>
+                      <div style={{ fontSize: `${Number((bodyPx * 0.85).toFixed(2))}px`, color: '#334155', marginTop: '2px' }}>
                         {recipientSubHint}
                       </div>
                     )}
@@ -1443,25 +1499,25 @@ export default function SuspensionDetailClient({
                   </>
                 ) : (
                   <>
-                    <p style={{ textIndent: '28px', margin: 0 }}>{defaultIntro}</p>
-                    <p style={{ textIndent: '28px', margin: 0 }}>{defaultReason}</p>
-                    <p style={{ textIndent: '28px', margin: 0 }}>{defaultRequest}</p>
-                    <p style={{ textIndent: '28px', margin: 0 }}>{defaultClosing}</p>
+                    <p style={{ textIndent: '36px', margin: 0 }}>{defaultIntro}</p>
+                    <p style={{ textIndent: '36px', margin: 0 }}>{defaultReason}</p>
+                    <p style={{ textIndent: '36px', margin: 0 }}>{defaultRequest}</p>
+                    <p style={{ textIndent: '36px', margin: 0 }}>{defaultClosing}</p>
                   </>
                 )}
               </div>
             </div>
 
             {/* Page 1 Footer: Attachments & Employer Signature */}
-            <div style={{ marginTop: '16px' }}>
+            <div style={{ marginTop: '28px' }}>
               <table className="mlvt-borderless-table">
                 <tbody>
                   <tr>
                     <td style={{ width: '52%', verticalAlign: 'top' }}>
-                      <div style={{ fontWeight: 800, textDecoration: 'underline', marginBottom: '4px' }}>
+                      <div style={{ fontWeight: 700, textDecoration: 'underline', marginBottom: '4px' }}>
                         ឯកសារភ្ជាប់៖
                       </div>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', fontSize: `${11 * fitScale}px` }}>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', fontSize: `${Number((bodyPx * 0.9).toFixed(2))}px` }}>
                         {attachments.map((att, idx) => (
                           <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                             <span>-</span>
@@ -1551,7 +1607,7 @@ export default function SuspensionDetailClient({
                           signatoryTitle
                         )}
                       </div>
-                      <div style={{ fontSize: `${10.5 * fitScale}px`, fontStyle: 'italic', color: '#475569' }}>
+                      <div style={{ fontSize: `${Number((bodyPx * 0.88).toFixed(2))}px`, fontStyle: 'italic', color: '#475569' }}>
                         (ហត្ថលេខា ឈ្មោះ និងត្រាក្រុមហ៊ុន)
                       </div>
                       <div style={{ height: '52px' }} />
@@ -1597,9 +1653,9 @@ export default function SuspensionDetailClient({
                   boxSizing: 'border-box',
                   boxShadow: '0 10px 28px rgba(0,0,0,0.25)',
                   color: '#0f172a',
-                  fontFamily: "'Noto Sans Khmer', 'Kantumruy Pro', 'Khmer OS Siemreap', sans-serif",
-                  fontSize: `${10.5 * fitScale}px`,
-                  lineHeight: 1.38,
+                  fontFamily: bodyFontCss,
+                  fontSize: `${tablePx}px`,
+                  lineHeight: 1.42,
                   display: 'flex',
                   flexDirection: 'column',
                   justifyContent: 'space-between',
@@ -1610,24 +1666,27 @@ export default function SuspensionDetailClient({
                   <div style={{ textAlign: 'center', marginBottom: '6px' }}>
                     <div
                       style={{
-                        fontFamily: "'Moul', 'Khmer OS Muol Light', serif",
-                        fontSize: `${12.5 * fitScale}px`,
+                        fontFamily: moulFontCss,
+                        fontSize: `${bodyPx}px`,
+                        fontWeight: 400,
                       }}
                     >
                       ព្រះរាជាណាចក្រកម្ពុជា
                     </div>
                     <div
                       style={{
-                        fontFamily: "'Moul', 'Khmer OS Muol Light', serif",
-                        fontSize: `${11.5 * fitScale}px`,
+                        fontFamily: moulFontCss,
+                        fontSize: `${Number((bodyPx * 0.92).toFixed(2))}px`,
+                        fontWeight: 400,
                       }}
                     >
                       ជាតិ សាសនា ព្រះមហាក្សត្រ
                     </div>
                     <div
                       style={{
-                        fontFamily: "'Moul', 'Khmer OS Muol Light', serif",
-                        fontSize: `${12 * fitScale}px`,
+                        fontFamily: moulFontCss,
+                        fontSize: `${bodyPx}px`,
+                        fontWeight: 400,
                         marginTop: '4px',
                       }}
                     >
@@ -1650,7 +1709,7 @@ export default function SuspensionDetailClient({
                       gap: '8px',
                       marginBottom: '6px',
                       fontWeight: 700,
-                      fontSize: `${11 * fitScale}px`,
+                      fontSize: `${Number((bodyPx * 0.9).toFixed(2))}px`,
                     }}
                   >
                     <div>

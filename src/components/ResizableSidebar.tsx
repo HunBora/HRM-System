@@ -841,6 +841,17 @@ export default function ResizableSidebar({ companyName, logoUrl, t, role = 'EMPL
           roles: ['ADMIN', 'HR_MANAGER', 'HR'],
         },
         {
+          href: '/dashboard/suspensions',
+          icon: '📋',
+          labelKh: 'សំណើព្យួរការងារ (ក្រសួង)',
+          labelEn: 'Work Suspension (MLVT)',
+          labelZh: '停工待岗申请表(劳工部)',
+          desc: 'ទម្រង់សុំព្យួរកិច្ចសន្យាការងារអនុលោមតាមក្រសួងការងារ Auto-Tick & Export',
+          descEn: 'MLVT compliant factory work suspension request form with auto-tick & fit-page export',
+          descZh: '符合劳工部规范的工厂停工申请表（自动勾选、自动填充及导出）',
+          roles: ['ADMIN', 'HR_MANAGER', 'HR'],
+        },
+        {
           href: '/dashboard/certificates',
           icon: '📜',
           labelKh: 'លិខិតបញ្ជាក់ផ្លូវការ',

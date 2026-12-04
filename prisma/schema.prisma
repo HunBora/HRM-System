@@ -1024,3 +1024,73 @@ model AnnualHealthCheckup {
   createdAt           DateTime  @default(now())
   updatedAt           DateTime  @updatedAt
 }
+
+// ==========================================
+// MLVT WORK SUSPENSION REQUEST (សំណើសុំព្យួរកិច្ចសន្យាការងារ - មាត្រា ៧១)
+// អនុលោមតាមក្រសួងការងារ និងបណ្តុះបណ្តាលវិជ្ជាជីវៈ
+// ==========================================
+model SuspensionRequest {
+  id                    String    @id @default(uuid())
+  refNo                 String    @unique // e.g. "SUSP-202612-0001"
+
+  // Company / Enterprise Info
+  companyName           String
+  letterNo              String?   // លេខលិខិតរដ្ឋបាលក្រុមហ៊ុន
+  companyAddress        String?   @db.Text
+  enterpriseRegNo       String?   // លិខិតចុះបញ្ជីការសហគ្រាស លេខ ...
+  enterpriseRegDate     String?   // ចុះថ្ងៃទី ... ខែ ... ឆ្នាំ ២០...
+  meetingMinutesDate    String?   // កំណត់ហេតុប្រជុំពិភាក្សាជាមួយតំណាងកម្មករនិយោជិត/សហជីព ចុះថ្ងៃទី ...
+
+  // Recipient (ក្រសួងការងារ ឬ មន្ទីរការងារ)
+  recipientType         String    @default("MINISTER") // MINISTER | PROVINCIAL_DEPT
+  recipientTitle        String    @default("ឯកឧត្តមរដ្ឋមន្ត្រីក្រសួងការងារ និងបណ្តុះបណ្តាលវិជ្ជាជីវៈ")
+  provinceName          String?   // រាជធានី/ខេត្ត...
+
+  // Applicant / Representative (អ្នកតំណាងក្រុមហ៊ុន)
+  representativeId      String?
+  representativeName    String?
+  representativeRole    String?
+
+  // Suspension Reason & Period (មាត្រា ៧១: មិនលើសពី ២ ខែ)
+  reasonCategory        String    @default("ECONOMIC") // ECONOMIC | TECHNICAL | RAW_MATERIAL | MACHINERY | OTHER
+  reasonText            String    @db.Text
+  startDate             DateTime
+  endDate               DateTime
+  durationLabel         String?
+
+  // Attachments & Signatory
+  attachmentsJson       String    @db.Text
+  signLocation          String?   @default("រាជធានីភ្នំពេញ")
+  signDate              DateTime  @default(now())
+  signatoryTitle        String?   @default("នាយកក្រុមហ៊ុន / តំណាងនិយោជក")
+  signatoryName         String?
+
+  // Page 2 Signatures
+  unionRepTitle         String?   @default("តំណាងកម្មករនិយោជិត / សហជីព")
+  unionRepName          String?
+  preparerTitle         String?   @default("ប្រធានផ្នែករដ្ឋបាល / ធនធានមនុស្ស")
+  preparerName          String?
+
+  // Suspended Employees List (JSON array of rows)
+  employeesJson         String    @db.Text
+  totalWorkers          Int       @default(0)
+  femaleWorkers         Int       @default(0)
+  maleWorkers           Int       @default(0)
+
+  // Editable Paragraph Overrides
+  customSubject         String?   @db.Text
+  customIntro           String?   @db.Text
+  customBodyReason      String?   @db.Text
+  customBodyRequest     String?   @db.Text
+  customClosing         String?   @db.Text
+
+  // Page Setup Options
+  page2Orientation      String    @default("landscape") // landscape | portrait
+  rowsPerPage           Int       @default(10)
+
+  status                String    @default("DRAFT") // DRAFT, SUBMITTED, APPROVED, COMPLETED, CANCELLED
+  notes                 String?   @db.Text
+
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+}

@@ -182,7 +182,7 @@ export function FactoryProfileManager({
               <tr style={{ backgroundColor: '#f8fafc' }}>
                 <th>ឈ្មោះរោងចក្រ / សហគ្រាស</th>
                 <th>លេខ TIN (GDT)</th>
-                <th>លេខចុះបញ្ជីពាណិជ្ជកម្ម (Reg No.)</th>
+                <th>លេខចុះបញ្ជីពាណិជ្ជកម្ម (MOC)</th>
                 <th>លេខ MLVT</th>
                 <th>ម្ចាស់ / តំណាង</th>
                 <th>ពាក្យគន្លឹះផ្នែក (Auto-Match)</th>
@@ -281,7 +281,7 @@ export function FactoryProfileManager({
             <input type="text" value={form.tinNo || ''} onChange={(e) => setForm({ ...form, tinNo: e.target.value })} placeholder="ឧ. K001-901234567" style={{ width: '100%', padding: '7px 10px', borderRadius: '7px', border: '1px solid #7dd3fc', backgroundColor: '#f0f9ff', fontSize: '12.5px' }} />
           </div>
           <div>
-            <label style={{ fontSize: '11.5px', fontWeight: 700, display: 'block', marginBottom: '3px', color: '#15803d' }}>លេខចុះបញ្ជីពាណិជ្ជកម្ម (MOC Reg No.)</label>
+            <label style={{ fontSize: '11.5px', fontWeight: 700, display: 'block', marginBottom: '3px', color: '#15803d', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>លេខចុះបញ្ជីពាណិជ្ជកម្ម (MOC Reg)</label>
             <input type="text" value={form.registrationNo || ''} onChange={(e) => setForm({ ...form, registrationNo: e.target.value })} placeholder="ឧ. Co. 1234 KH/2020 ឬ 1000123456" style={{ width: '100%', padding: '7px 10px', borderRadius: '7px', border: '1px solid #86efac', backgroundColor: '#f0fdf4', fontSize: '12.5px' }} />
           </div>
         </div>

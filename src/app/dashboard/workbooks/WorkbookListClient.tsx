@@ -506,7 +506,7 @@ export default function WorkbookListClient({
                     <input type="text" value={tinNo} onChange={(e) => setTinNo(e.target.value)} placeholder="ឧ. TIN-0088" style={{ width: '100%', padding: '7px 10px', borderRadius: '7px', border: '1px solid #cbd5e1', fontSize: '12.5px' }} />
                   </div>
                   <div>
-                    <label style={{ fontSize: '11.5px', fontWeight: 600, display: 'block', marginBottom: '3px' }}>លេខចុះបញ្ជីពាណិជ្ជកម្ម / Reg No.</label>
+                    <label style={{ fontSize: '11.5px', fontWeight: 600, display: 'block', marginBottom: '3px' }}>លេខចុះបញ្ជីពាណិជ្ជកម្ម (MOC Reg)</label>
                     <input type="text" value={registrationNo} onChange={(e) => setRegistrationNo(e.target.value)} placeholder="ឧ. REG-0102" style={{ width: '100%', padding: '7px 10px', borderRadius: '7px', border: '1px solid #cbd5e1', fontSize: '12.5px' }} />
                   </div>
                 </div>

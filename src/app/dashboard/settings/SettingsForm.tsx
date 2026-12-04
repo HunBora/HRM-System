@@ -357,7 +357,7 @@ export default function SettingsForm({ settings }: { settings: any }) {
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
             <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#15803d', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-              លេខចុះបញ្ជីពាណិជ្ជកម្ម (MOC Reg No.)
+              លេខចុះបញ្ជីពាណិជ្ជកម្ម (MOC Reg)
             </label>
             <input
               type="text"
@@ -370,7 +370,7 @@ export default function SettingsForm({ settings }: { settings: any }) {
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
             <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#334155', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-              លេខចុះបញ្ជីក្រសួងការងារ (MLVT Reg No.)
+              លេខចុះបញ្ជីក្រសួងការងារ (MLVT Reg)
             </label>
             <input
               type="text"

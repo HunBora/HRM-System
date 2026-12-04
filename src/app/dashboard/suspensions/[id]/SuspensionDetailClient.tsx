@@ -18,6 +18,10 @@ import {
   SUSPENSION_STATUS_MAP,
   toKhmerDigits,
   buildSuspensionReasonParagraph,
+  buildSuspensionReasonParagraphEn,
+  formatDateDDMMYYYY,
+  formatDurationEn,
+  translateAttachmentEn,
   MeetingAttendee,
   EvidenceFileItem,
 } from '@/lib/suspensionUtils';
@@ -145,6 +149,7 @@ export default function SuspensionDetailClient({
   const [fitScale, setFitScale] = useState<number>(1);
   const [fontFamilyMode, setFontFamilyMode] = useState<'siemreap' | 'battambang' | 'noto'>('siemreap');
   const [fontSizePt, setFontSizePt] = useState<number>(10.5);
+  const [langMode, setLangMode] = useState<'bilingual' | 'khmer'>('bilingual');
   const [status, setStatus] = useState<string>(initialSuspension.status || 'DRAFT');
   const [activeDocTab, setActiveDocTab] = useState<'ALL' | 'LETTER' | 'LIST' | 'MINUTES' | 'NOTICE' | 'EVIDENCE'>('ALL');
 
@@ -209,7 +214,17 @@ export default function SuspensionDetailClient({
       : "'Khmer OS Siemreap', 'Siemreap', 'Times New Roman', serif";
 
   const moulFontCss = "'Khmer OS Muol Light', 'Moul', serif";
+  const isBi = langMode === 'bilingual';
   const bodyPx = Number((fontSizePt * 1.3333 * fitScale).toFixed(2));
+  const letterPx = isBi ? Number((bodyPx * 0.92).toFixed(2)) : bodyPx;
+  const enPx = Number((bodyPx * 0.8).toFixed(2));
+  const enStyle: React.CSSProperties = {
+    fontFamily: "'Times New Roman', Georgia, serif",
+    fontSize: `${enPx}px`,
+    color: '#334155',
+    lineHeight: 1.35,
+    marginTop: '1px',
+  };
   const tablePx = Number(((fontSizePt - 1.5) * 1.3333 * fitScale).toFixed(2));
 
   // Inline row autocomplete search state
@@ -483,6 +498,8 @@ export default function SuspensionDetailClient({
         page2Orientation,
         fontFamilyMode,
         fontSizePt,
+        langMode,
+        reasonCategory,
         customSubject: useCustomParagraphs ? customSubject : undefined,
         customIntro: useCustomParagraphs ? customIntro : undefined,
         customBodyReason: useCustomParagraphs ? customBodyReason : undefined,
@@ -811,6 +828,38 @@ export default function SuspensionDetailClient({
 
         {/* Action Buttons */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '7px', flexWrap: 'wrap' }}>
+          {/* Language Mode Toggle (2 ភាសា ខ្មែរលើ / ខ្មែរសុទ្ធ) */}
+          <div style={{ display: 'flex', backgroundColor: '#f1f5f9', padding: '3px', borderRadius: '8px', gap: '2px' }}>
+            <button
+              type="button"
+              onClick={() => setLangMode('bilingual')}
+              style={{
+                padding: '5px 10px',
+                borderRadius: '6px',
+                backgroundColor: langMode === 'bilingual' ? '#1e40af' : 'transparent',
+                color: langMode === 'bilingual' ? '#ffffff' : '#475569',
+                fontSize: '11.5px',
+                fontWeight: 700,
+              }}
+            >
+              🌐 ២ ភាសា (ខ្មែរលើ / EN)
+            </button>
+            <button
+              type="button"
+              onClick={() => setLangMode('khmer')}
+              style={{
+                padding: '5px 10px',
+                borderRadius: '6px',
+                backgroundColor: langMode === 'khmer' ? '#1e40af' : 'transparent',
+                color: langMode === 'khmer' ? '#ffffff' : '#475569',
+                fontSize: '11.5px',
+                fontWeight: 700,
+              }}
+            >
+              🇰🇭 ខ្មែរសុទ្ធ
+            </button>
+          </div>
+
           <button
             type="button"
             onClick={() => setShowAutoTickDrawer(!showAutoTickDrawer)}
@@ -1258,13 +1307,13 @@ export default function SuspensionDetailClient({
               backgroundColor: '#ffffff',
               width: '210mm',
               minHeight: '296mm',
-              padding: '15mm 18mm',
+              padding: isBi ? '11mm 16mm' : '15mm 18mm',
               boxSizing: 'border-box',
               boxShadow: '0 10px 28px rgba(0,0,0,0.25)',
               color: '#0f172a',
               fontFamily: bodyFontCss,
-              fontSize: `${bodyPx}px`,
-              lineHeight: 1.78,
+              fontSize: `${letterPx}px`,
+              lineHeight: isBi ? 1.52 : 1.78,
               display: 'flex',
               flexDirection: 'column',
               justifyContent: 'flex-start',
@@ -1280,7 +1329,7 @@ export default function SuspensionDetailClient({
                     fontWeight: 400,
                     color: '#0f172a',
                     letterSpacing: '0.2px',
-                    lineHeight: 1.5,
+                    lineHeight: 1.45,
                   }}
                 >
                   ព្រះរាជាណាចក្រកម្ពុជា
@@ -1292,11 +1341,16 @@ export default function SuspensionDetailClient({
                     fontWeight: 400,
                     color: '#0f172a',
                     marginTop: '2px',
-                    lineHeight: 1.5,
+                    lineHeight: 1.45,
                   }}
                 >
                   ជាតិ សាសនា ព្រះមហាក្សត្រ
                 </div>
+                {isBi && (
+                  <div style={{ ...enStyle, fontWeight: 700, letterSpacing: '0.4px' }}>
+                    KINGDOM OF CAMBODIA • NATION RELIGION KING
+                  </div>
+                )}
                 <KhmerOrnamentDivider />
               </div>
 
@@ -1318,7 +1372,7 @@ export default function SuspensionDetailClient({
                         )}
                       </div>
                       <div style={{ marginTop: '2px' }}>
-                        លេខ៖{' '}
+                        លេខ{isBi ? ' / No.' : ''}៖{' '}
                         {isEditMode ? (
                           <input
                             type="text"
@@ -1331,7 +1385,7 @@ export default function SuspensionDetailClient({
                         )}
                       </div>
                       <div style={{ marginTop: '2px' }}>
-                        អាសយដ្ឋាន៖{' '}
+                        អាសយដ្ឋាន{isBi ? ' / Address' : ''}៖{' '}
                         {isEditMode ? (
                           <input
                             type="text"
@@ -1397,13 +1451,20 @@ export default function SuspensionDetailClient({
                       style={{
                         fontFamily: moulFontCss,
                         fontWeight: 400,
-                        fontSize: `${bodyPx}px`,
-                        lineHeight: 1.55,
+                        fontSize: `${letterPx}px`,
+                        lineHeight: 1.45,
                       }}
                     >
                       {recipientFullDisplay}
                     </div>
-                    {recipientSubHint && (
+                    {isBi && (
+                      <div style={{ ...enStyle, fontWeight: 700 }}>
+                        {recipientType === 'PROVINCIAL_DEPT'
+                          ? `Respectfully Submitted To: Director of Department of Labour and Vocational Training, ${provinceName || 'Province'}`
+                          : 'Respectfully Submitted To: H.E. Minister of Labour and Vocational Training'}
+                      </div>
+                    )}
+                    {recipientSubHint && !isBi && (
                       <div style={{ fontSize: `${Number((bodyPx * 0.85).toFixed(2))}px`, color: '#334155', marginTop: '2px' }}>
                         {recipientSubHint}
                       </div>
@@ -1416,10 +1477,11 @@ export default function SuspensionDetailClient({
               <table className="mlvt-borderless-table" style={{ marginBottom: '10px' }}>
                 <tbody>
                   <tr>
-                    <td style={{ width: '13%', fontWeight: 800, verticalAlign: 'top', paddingBottom: '6px' }}>
+                    <td style={{ width: isBi ? '16%' : '13%', fontWeight: 800, verticalAlign: 'top', paddingBottom: '5px' }}>
                       កម្មវត្ថុ៖
+                      {isBi && <div style={{ ...enStyle, fontWeight: 700 }}>Subject:</div>}
                     </td>
-                    <td style={{ width: '87%', fontWeight: 700, verticalAlign: 'top', paddingBottom: '6px' }}>
+                    <td style={{ width: isBi ? '84%' : '87%', fontWeight: 700, verticalAlign: 'top', paddingBottom: '5px' }}>
                       {isEditMode && useCustomParagraphs ? (
                         <textarea
                           rows={2}
@@ -1428,14 +1490,29 @@ export default function SuspensionDetailClient({
                           style={{ width: '100%', padding: '3px 6px', border: '1px solid #3b82f6', borderRadius: '4px', fontFamily: 'inherit', fontWeight: 700 }}
                         />
                       ) : (
-                        defaultSubject
+                        <>
+                          <div>{defaultSubject}</div>
+                          {isBi && (
+                            <div style={{ ...enStyle, fontWeight: 700 }}>
+                              Request for Temporary Suspension of Employment Contracts for {counts.totalWorkers} Employee(s) ({counts.femaleWorkers} Female).
+                            </div>
+                          )}
+                        </>
                       )}
                     </td>
                   </tr>
                   <tr>
-                    <td style={{ fontWeight: 800, verticalAlign: 'top' }}>យោង៖</td>
+                    <td style={{ fontWeight: 800, verticalAlign: 'top' }}>
+                      យោង៖
+                      {isBi && <div style={{ ...enStyle, fontWeight: 700 }}>Ref:</div>}
+                    </td>
                     <td style={{ verticalAlign: 'top' }}>
-                      <div>- ច្បាប់ស្តីពីការងារ ត្រង់មាត្រា ៧១ និងបទប្បញ្ញត្តិពាក់ព័ន្ធជាធរមាន</div>
+                      <div>
+                        - ច្បាប់ស្តីពីការងារ ត្រង់មាត្រា ៧១ និងបទប្បញ្ញត្តិពាក់ព័ន្ធជាធរមាន
+                        {isBi && (
+                          <div style={enStyle}>- Article 71 of the Cambodian Labour Law and applicable regulations</div>
+                        )}
+                      </div>
                       <div style={{ marginTop: '2px' }}>
                         - លិខិតចុះបញ្ជីការសហគ្រាស លេខ{' '}
                         {isEditMode ? (
@@ -1461,6 +1538,11 @@ export default function SuspensionDetailClient({
                         ) : (
                           <span>{enterpriseRegDate || '....... ខែ ............ ឆ្នាំ ២០......'}</span>
                         )}
+                        {isBi && (
+                          <div style={enStyle}>
+                            - Enterprise Registration No. {enterpriseRegNo || '........'} dated {enterpriseRegDate || '........'}
+                          </div>
+                        )}
                       </div>
                       <div style={{ marginTop: '2px' }}>
                         - កំណត់ហេតុប្រជុំពិភាក្សាជាមួយតំណាងកម្មករនិយោជិត/សហជីព ចុះថ្ងៃទី{' '}
@@ -1474,6 +1556,11 @@ export default function SuspensionDetailClient({
                           />
                         ) : (
                           <span>{meetingMinutesDate || '....... ខែ ............ ឆ្នាំ ២០......'}</span>
+                        )}
+                        {isBi && (
+                          <div style={enStyle}>
+                            - Minutes of Consultation Meeting with Workers / Union Representatives dated {meetingMinutesDate || '........'}
+                          </div>
                         )}
                       </div>
                     </td>
@@ -1627,23 +1714,51 @@ export default function SuspensionDetailClient({
                   </>
                 ) : (
                   <>
-                    <p style={{ textIndent: '36px', margin: 0 }}>{defaultIntro}</p>
-                    <p style={{ textIndent: '36px', margin: 0 }}>{defaultReason}</p>
-                    <p style={{ textIndent: '36px', margin: 0 }}>{defaultRequest}</p>
-                    <p style={{ textIndent: '36px', margin: 0 }}>{defaultClosing}</p>
+                    <p style={{ textIndent: '36px', margin: 0 }}>
+                      {defaultIntro}
+                      {isBi && (
+                        <span style={{ ...enStyle, display: 'block', textIndent: '36px' }}>
+                          With reference to the subject and documents above, I, {representativeName || '........'}, {representativeRole || 'Representative'} on behalf of {companyName} located at {companyAddress || '........'}, respectfully inform {recipientType === 'PROVINCIAL_DEPT' ? 'the Director' : 'Your Excellency'} that:
+                        </span>
+                      )}
+                    </p>
+                    <p style={{ textIndent: '36px', margin: 0 }}>
+                      {defaultReason}
+                      {isBi && (
+                        <span style={{ ...enStyle, display: 'block', textIndent: '36px' }}>
+                          {buildSuspensionReasonParagraphEn(companyName, reasonCategory, reasonText)}
+                        </span>
+                      )}
+                    </p>
+                    <p style={{ textIndent: '36px', margin: 0 }}>
+                      {defaultRequest}
+                      {isBi && (
+                        <span style={{ ...enStyle, display: 'block', textIndent: '36px' }}>
+                          Therefore, I kindly request {recipientType === 'PROVINCIAL_DEPT' ? 'the Director' : 'Your Excellency'} to review and approve the temporary suspension of employment contracts for {counts.totalWorkers} employee(s) ({counts.femaleWorkers} female) for {formatDurationEn(startDate, endDate)} (not exceeding 2 months), from {formatDateDDMMYYYY(startDate)} to {formatDateDDMMYYYY(endDate)}, while maintaining employees&apos; seniority in compliance with the Labour Law (as per the attached employee list).
+                        </span>
+                      )}
+                    </p>
+                    <p style={{ textIndent: '36px', margin: 0 }}>
+                      {defaultClosing}
+                      {isBi && (
+                        <span style={{ ...enStyle, display: 'block', textIndent: '36px' }}>
+                          Please accept, {recipientType === 'PROVINCIAL_DEPT' ? 'Mr./Ms. Director' : 'Your Excellency'}, my highest consideration and kind approval.
+                        </span>
+                      )}
+                    </p>
                   </>
                 )}
               </div>
             </div>
 
             {/* Page 1 Footer: Attachments & Employer Signature */}
-            <div style={{ marginTop: '28px' }}>
+            <div style={{ marginTop: isBi ? '14px' : '28px' }}>
               <table className="mlvt-borderless-table">
                 <tbody>
                   <tr>
                     <td style={{ width: '52%', verticalAlign: 'top' }}>
                       <div style={{ fontWeight: 700, textDecoration: 'underline', marginBottom: '4px' }}>
-                        ឯកសារភ្ជាប់៖
+                        ឯកសារភ្ជាប់{isBi ? ' / Attachments' : ''}៖
                       </div>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', fontSize: `${Number((bodyPx * 0.9).toFixed(2))}px` }}>
                         {attachments.map((att, idx) => (
@@ -1672,7 +1787,14 @@ export default function SuspensionDetailClient({
                                 )}
                               </>
                             ) : (
-                              <span>{att}</span>
+                              <span>
+                                {att}
+                                {isBi && (
+                                  <span style={{ ...enStyle, display: 'inline', marginLeft: '4px' }}>
+                                    ({translateAttachmentEn(att)})
+                                  </span>
+                                )}
+                              </span>
                             )}
                           </div>
                         ))}
@@ -1713,6 +1835,11 @@ export default function SuspensionDetailClient({
                         )}{' '}
                         ថ្ងៃទី {signParts.dayKh} ខែ {signParts.monthKh} ឆ្នាំ {signParts.yearKh}
                       </div>
+                      {isBi && (
+                        <div style={enStyle}>
+                          Done at {signLocation || '...'}, Date: {formatDateDDMMYYYY(signDate)}
+                        </div>
+                      )}
                       {isEditMode && (
                         <div style={{ marginTop: '3px' }}>
                           <input
@@ -1736,9 +1863,9 @@ export default function SuspensionDetailClient({
                         )}
                       </div>
                       <div style={{ fontSize: `${Number((bodyPx * 0.88).toFixed(2))}px`, fontStyle: 'italic', color: '#475569' }}>
-                        (ហត្ថលេខា ឈ្មោះ និងត្រាក្រុមហ៊ុន)
+                        (ហត្ថលេខា ឈ្មោះ និងត្រាក្រុមហ៊ុន){isBi ? ' / (Signature, Name & Stamp)' : ''}
                       </div>
-                      <div style={{ height: '52px' }} />
+                      <div style={{ height: isBi ? '38px' : '52px' }} />
                       <div style={{ fontWeight: 700 }}>
                         {isEditMode ? (
                           <input
@@ -1825,6 +1952,11 @@ export default function SuspensionDetailClient({
                           (ទំព័រ {toKhmerDigits(pageIdx + 1)}/{toKhmerDigits(paginatedPages.length)})
                         </span>
                       )}
+                      {isBi && (
+                        <div style={{ ...enStyle, fontWeight: 700, textTransform: 'uppercase' }}>
+                          LIST OF EMPLOYEES PROPOSED FOR WORK CONTRACT SUSPENSION
+                        </div>
+                      )}
                     </div>
                   </div>
 
@@ -1842,10 +1974,11 @@ export default function SuspensionDetailClient({
                     }}
                   >
                     <div>
-                      ឈ្មោះក្រុមហ៊ុន/សហគ្រាស៖ {companyName || '............................................................'}
+                      ឈ្មោះក្រុមហ៊ុន/សហគ្រាស{isBi ? ' (Enterprise)' : ''}៖ {companyName || '............................................................'}
                     </div>
                     <div>
-                      រយៈពេលព្យួរ៖ ចាប់ពីថ្ងៃទី {startParts.shortDateKh} ដល់ថ្ងៃទី {endParts.shortDateKh}
+                      រយៈពេលព្យួរ{isBi ? ' (Period)' : ''}៖ ចាប់ពីថ្ងៃទី {startParts.shortDateKh} ដល់ថ្ងៃទី {endParts.shortDateKh}
+                      {isBi ? ` (${formatDateDDMMYYYY(startDate)} - ${formatDateDDMMYYYY(endDate)})` : ''}
                     </div>
                   </div>
 
@@ -1906,17 +2039,17 @@ export default function SuspensionDetailClient({
                   <table className="mlvt-grid-table">
                     <thead>
                       <tr>
-                        <th style={{ width: '3.5%' }}>ល.រ</th>
-                        <th style={{ width: '14.5%' }}>គោត្តនាម និងនាម</th>
-                        <th style={{ width: '5%' }}>ភេទ</th>
-                        <th style={{ width: '8.5%' }}>ថ្ងៃខែឆ្នាំកំណើត</th>
-                        <th style={{ width: '12.5%' }}>លេខអត្តសញ្ញាណប័ណ្ណ ឬលិខិតឆ្លងដែន</th>
-                        <th style={{ width: '10.5%' }}>លេខបណ្ណ ប.ស.ស.</th>
-                        <th style={{ width: '9%' }}>លេខអត្តសញ្ញាណការងារ</th>
-                        <th style={{ width: '13.5%' }}>តួនាទី / ផ្នែក</th>
-                        <th style={{ width: '8.5%' }}>ថ្ងៃខែឆ្នាំចូលធ្វើការ</th>
-                        <th style={{ width: '8%' }}>រយៈពេលព្យួរ (ចំនួនថ្ងៃ/ខែ)</th>
-                        <th style={{ width: '6.5%' }}>ស្នាមមេដៃ ឬហត្ថលេខា</th>
+                        <th style={{ width: '3.5%' }}>ល.រ{isBi && <div style={{ fontSize: '8.5px', fontWeight: 600 }}>No.</div>}</th>
+                        <th style={{ width: '14.5%' }}>គោត្តនាម និងនាម{isBi && <div style={{ fontSize: '8.5px', fontWeight: 600 }}>Full Name</div>}</th>
+                        <th style={{ width: '5%' }}>ភេទ{isBi && <div style={{ fontSize: '8.5px', fontWeight: 600 }}>Sex</div>}</th>
+                        <th style={{ width: '8.5%' }}>ថ្ងៃខែឆ្នាំកំណើត{isBi && <div style={{ fontSize: '8.5px', fontWeight: 600 }}>DOB</div>}</th>
+                        <th style={{ width: '12.5%' }}>លេខអត្តសញ្ញាណប័ណ្ណ ឬលិខិតឆ្លងដែន{isBi && <div style={{ fontSize: '8.5px', fontWeight: 600 }}>ID Card / Passport</div>}</th>
+                        <th style={{ width: '10.5%' }}>លេខបណ្ណ ប.ស.ស.{isBi && <div style={{ fontSize: '8.5px', fontWeight: 600 }}>NSSF No.</div>}</th>
+                        <th style={{ width: '9%' }}>លេខអត្តសញ្ញាណការងារ{isBi && <div style={{ fontSize: '8.5px', fontWeight: 600 }}>Work ID</div>}</th>
+                        <th style={{ width: '13.5%' }}>តួនាទី / ផ្នែក{isBi && <div style={{ fontSize: '8.5px', fontWeight: 600 }}>Position / Dept</div>}</th>
+                        <th style={{ width: '8.5%' }}>ថ្ងៃខែឆ្នាំចូលធ្វើការ{isBi && <div style={{ fontSize: '8.5px', fontWeight: 600 }}>Start Date</div>}</th>
+                        <th style={{ width: '8%' }}>រយៈពេលព្យួរ (ចំនួនថ្ងៃ/ខែ){isBi && <div style={{ fontSize: '8.5px', fontWeight: 600 }}>Duration</div>}</th>
+                        <th style={{ width: '6.5%' }}>ស្នាមមេដៃ ឬហត្ថលេខា{isBi && <div style={{ fontSize: '8.5px', fontWeight: 600 }}>Thumbprint / Sign</div>}</th>
                         {isEditMode && <th className="no-print" style={{ width: '3%' }}>លុប</th>}
                       </tr>
                     </thead>
@@ -2152,11 +2285,16 @@ export default function SuspensionDetailClient({
                       {isLastPage && (
                         <tr>
                           <td colSpan={2} style={{ textAlign: 'center', fontWeight: 800, backgroundColor: '#f8fafc' }}>
-                            សរុបរួម
+                            សរុបរួម{isBi ? ' / Total' : ''}
                           </td>
                           <td colSpan={isEditMode ? 10 : 9} style={{ textAlign: 'left', fontWeight: 800, backgroundColor: '#f8fafc', paddingLeft: '10px' }}>
                             កម្មករនិយោជិតសរុបចំនួន៖ {counts.totalWorkers > 0 ? totalKh : '..............'} នាក់ &nbsp;&nbsp;
                             (ស្រីចំនួន៖ {counts.totalWorkers > 0 ? femaleKh : '..............'} នាក់ / ប្រុសចំនួន៖ {counts.totalWorkers > 0 ? maleKh : '..............'} នាក់)
+                            {isBi && (
+                              <span style={{ fontFamily: "'Times New Roman', serif", fontWeight: 600, marginLeft: '10px', color: '#334155' }}>
+                                [Total: {counts.totalWorkers} • Female: {counts.femaleWorkers} • Male: {counts.maleWorkers}]
+                              </span>
+                            )}
                           </td>
                         </tr>
                       )}
@@ -2171,7 +2309,7 @@ export default function SuspensionDetailClient({
                       <tbody>
                         <tr>
                           <td style={{ width: '33%', textAlign: 'center', verticalAlign: 'top' }}>
-                            <div style={{ fontWeight: 800 }}>បានឃើញ និងឯកភាព</div>
+                            <div style={{ fontWeight: 800 }}>បានឃើញ និងឯកភាព{isBi ? ' / Approved by' : ''}</div>
                             <div style={{ fontWeight: 700 }}>
                               {isEditMode ? (
                                 <input
@@ -2184,8 +2322,9 @@ export default function SuspensionDetailClient({
                                 unionRepTitle
                               )}
                             </div>
+                            {isBi && <div style={{ ...enStyle, fontWeight: 700 }}>Workers / Union Representative</div>}
                             <div style={{ fontSize: '10px', fontStyle: 'italic', color: '#475569' }}>
-                              (ហត្ថលេខា ឬស្នាមមេដៃ និងឈ្មោះ)
+                              (ហត្ថលេខា ឬស្នាមមេដៃ និងឈ្មោះ){isBi ? ' / (Sign or Thumbprint & Name)' : ''}
                             </div>
                             <div style={{ height: '42px' }} />
                             <div style={{ fontWeight: 700 }}>
@@ -2204,7 +2343,7 @@ export default function SuspensionDetailClient({
                           </td>
 
                           <td style={{ width: '33%', textAlign: 'center', verticalAlign: 'top' }}>
-                            <div style={{ fontWeight: 800 }}>អ្នករៀបចំបញ្ជី</div>
+                            <div style={{ fontWeight: 800 }}>អ្នករៀបចំបញ្ជី{isBi ? ' / Prepared by' : ''}</div>
                             <div style={{ fontWeight: 700 }}>
                               {isEditMode ? (
                                 <input
@@ -2217,8 +2356,9 @@ export default function SuspensionDetailClient({
                                 preparerTitle
                               )}
                             </div>
+                            {isBi && <div style={{ ...enStyle, fontWeight: 700 }}>Admin / HR Manager</div>}
                             <div style={{ fontSize: '10px', fontStyle: 'italic', color: '#475569' }}>
-                              (ហត្ថលេខា និងឈ្មោះ)
+                              (ហត្ថលេខា និងឈ្មោះ){isBi ? ' / (Signature & Name)' : ''}
                             </div>
                             <div style={{ height: '42px' }} />
                             <div style={{ fontWeight: 700 }}>
@@ -2239,9 +2379,11 @@ export default function SuspensionDetailClient({
                             <div>
                               ធ្វើនៅ {signLocation || '......................'} ថ្ងៃទី {signParts.dayKh} ខែ {signParts.monthKh} ឆ្នាំ {signParts.yearKh}
                             </div>
+                            {isBi && <div style={enStyle}>Done at {signLocation || '...'}, Date: {formatDateDDMMYYYY(signDate)}</div>}
                             <div style={{ fontWeight: 800 }}>{signatoryTitle}</div>
+                            {isBi && <div style={{ ...enStyle, fontWeight: 700 }}>Company Director / Employer Representative</div>}
                             <div style={{ fontSize: '10px', fontStyle: 'italic', color: '#475569' }}>
-                              (ហត្ថលេខា ឈ្មោះ និងត្រាក្រុមហ៊ុន)
+                              (ហត្ថលេខា ឈ្មោះ និងត្រាក្រុមហ៊ុន){isBi ? ' / (Signature, Name & Stamp)' : ''}
                             </div>
                             <div style={{ height: '42px' }} />
                             <div style={{ fontWeight: 700 }}>{signatoryName}</div>
@@ -2270,7 +2412,10 @@ export default function SuspensionDetailClient({
                 ? activeDocTab
                 : 'ALL'
             }
+            langMode={langMode}
             isEditMode={isEditMode}
+            totalWorkersCount={counts.totalWorkers}
+            femaleWorkersCount={counts.femaleWorkers}
             bodyFontCss={bodyFontCss}
             moulFontCss={moulFontCss}
             bodyPx={bodyPx}

@@ -21,9 +21,14 @@ import {
   computeWorkerCounts,
   DEFAULT_SUSPENSION_ATTACHMENTS,
   buildSuspensionReasonParagraph,
+  buildSuspensionReasonParagraphEn,
+  formatDateDDMMYYYY,
+  formatDurationEn,
+  translateAttachmentEn,
   MeetingAttendee,
   EvidenceFileItem,
   getDefaultMeetingResolutions,
+  getDefaultMeetingResolutionsEn,
   getDefaultEvidenceSummary,
 } from './suspensionUtils';
 
@@ -57,6 +62,8 @@ export interface SuspensionDocxData {
   page2Orientation?: 'landscape' | 'portrait';
   fontFamilyMode?: 'siemreap' | 'battambang' | 'noto';
   fontSizePt?: number;
+  langMode?: 'bilingual' | 'khmer';
+  reasonCategory?: string;
   customSubject?: string;
   customIntro?: string;
   customBodyReason?: string;
@@ -98,12 +105,20 @@ export async function generateSuspensionDocxBlob(data: SuspensionDocxData): Prom
     cs: khBodyFontName,
   };
 
+  const isBi = data.langMode !== 'khmer';
   const basePt = data.fontSizePt || 10.5;
-  const bodySize = Math.round(basePt * 2); // 10.5pt = 21 half-points
-  const subSize = Math.round((basePt - 0.5) * 2); // 10pt = 20
-  const smallSize = Math.round((basePt - 1) * 2); // 9.5pt = 19
-  const mottoTopSize = Math.round((basePt + 1) * 2); // 11.5pt = 23
-  const mottoSubSize = Math.round(basePt * 2); // 10.5pt = 21
+  const bodySize = Math.round((isBi ? basePt - 0.5 : basePt) * 2);
+  const subSize = Math.round((basePt - 0.5) * 2);
+  const smallSize = Math.round((basePt - 1) * 2);
+  const enSize = Math.round((basePt - 1.5) * 2); // 9pt English subtext
+  const mottoTopSize = Math.round((basePt + 1) * 2);
+  const mottoSubSize = Math.round(basePt * 2);
+  const FONT_EN = { name: 'Times New Roman', ascii: 'Times New Roman', hAnsi: 'Times New Roman', cs: 'Times New Roman' };
+  const enRun = (text: string, bold = false) =>
+    new TextRun({ text, size: enSize, font: FONT_EN, color: '334155', bold });
+  const startEn = formatDateDDMMYYYY(data.startDate);
+  const endEn = formatDateDDMMYYYY(data.endDate);
+  const durationEn = formatDurationEn(data.startDate, data.endDate);
   const counts = computeWorkerCounts(data.employees);
   const totalKh = toKhmerDigits(counts.totalWorkers || 0);
   const femaleKh = toKhmerDigits(counts.femaleWorkers || 0);
@@ -187,7 +202,7 @@ export async function generateSuspensionDocxBlob(data: SuspensionDocxData): Prom
     }),
     new Paragraph({
       alignment: AlignmentType.CENTER,
-      spacing: { after: 20 },
+      spacing: { after: isBi ? 10 : 20 },
       children: [
         new TextRun({
           text: 'ជាតិ សាសនា ព្រះមហាក្សត្រ',
@@ -198,9 +213,18 @@ export async function generateSuspensionDocxBlob(data: SuspensionDocxData): Prom
         }),
       ],
     }),
+    ...(isBi
+      ? [
+          new Paragraph({
+            alignment: AlignmentType.CENTER,
+            spacing: { after: 10 },
+            children: [enRun('KINGDOM OF CAMBODIA • NATION RELIGION KING', true)],
+          }),
+        ]
+      : []),
     new Paragraph({
       alignment: AlignmentType.CENTER,
-      spacing: { after: 140 },
+      spacing: { after: isBi ? 90 : 140 },
       children: [
         new TextRun({
           text: '─────── ❖ ───────',
@@ -279,7 +303,7 @@ export async function generateSuspensionDocxBlob(data: SuspensionDocxData): Prom
     }),
     new Paragraph({
       alignment: AlignmentType.CENTER,
-      spacing: { after: 140 },
+      spacing: { after: isBi ? 90 : 140 },
       children: [
         new TextRun({
           text: recipientFull,
@@ -287,6 +311,17 @@ export async function generateSuspensionDocxBlob(data: SuspensionDocxData): Prom
           size: mottoSubSize,
           font: FONT_MOUL,
         }),
+        ...(isBi
+          ? [
+              new TextRun({ text: '\n', size: enSize }),
+              enRun(
+                data.recipientType === 'PROVINCIAL_DEPT'
+                  ? `Respectfully Submitted To: Director of Dept. of Labour & Vocational Training, ${data.provinceName || 'Province'}`
+                  : 'Respectfully Submitted To: H.E. Minister of Labour and Vocational Training',
+                true
+              ),
+            ]
+          : []),
       ],
     }),
 
@@ -303,9 +338,10 @@ export async function generateSuspensionDocxBlob(data: SuspensionDocxData): Prom
               borders: noBorder,
               children: [
                 new Paragraph({
-                  spacing: { after: 80 },
+                  spacing: { after: 60 },
                   children: [
                     new TextRun({ text: 'កម្មវត្ថុ៖', bold: true, size: bodySize, font: FONT_KH }),
+                    ...(isBi ? [new TextRun({ text: '\n' }), enRun('Subject:', true)] : []),
                   ],
                 }),
               ],
@@ -316,9 +352,18 @@ export async function generateSuspensionDocxBlob(data: SuspensionDocxData): Prom
               borders: noBorder,
               children: [
                 new Paragraph({
-                  spacing: { after: 80 },
+                  spacing: { after: 60 },
                   children: [
                     new TextRun({ text: subjectLine, bold: true, size: bodySize, font: FONT_KH }),
+                    ...(isBi
+                      ? [
+                          new TextRun({ text: '\n' }),
+                          enRun(
+                            `Request for Temporary Suspension of Employment Contracts for ${counts.totalWorkers} Employee(s) (${counts.femaleWorkers} Female).`,
+                            true
+                          ),
+                        ]
+                      : []),
                   ],
                 }),
               ],
@@ -335,6 +380,7 @@ export async function generateSuspensionDocxBlob(data: SuspensionDocxData): Prom
                 new Paragraph({
                   children: [
                     new TextRun({ text: 'យោង៖', bold: true, size: bodySize, font: FONT_KH }),
+                    ...(isBi ? [new TextRun({ text: '\n' }), enRun('Ref:', true)] : []),
                   ],
                 }),
               ],
@@ -345,33 +391,48 @@ export async function generateSuspensionDocxBlob(data: SuspensionDocxData): Prom
               borders: noBorder,
               children: [
                 new Paragraph({
-                  spacing: { after: 30 },
+                  spacing: { after: 20 },
                   children: [
                     new TextRun({
                       text: '- ច្បាប់ស្តីពីការងារ ត្រង់មាត្រា ៧១ និងបទប្បញ្ញត្តិពាក់ព័ន្ធជាធរមាន',
                       size: bodySize,
                       font: FONT_KH,
                     }),
+                    ...(isBi
+                      ? [new TextRun({ text: '\n' }), enRun('- Article 71 of the Cambodian Labour Law and applicable regulations')]
+                      : []),
                   ],
                 }),
                 new Paragraph({
-                  spacing: { after: 30 },
+                  spacing: { after: 20 },
                   children: [
                     new TextRun({
                       text: `- លិខិតចុះបញ្ជីការសហគ្រាស លេខ ${data.enterpriseRegNo || '.............................'} ចុះថ្ងៃទី ${data.enterpriseRegDate || '....... ខែ ............ ឆ្នាំ ២០......'}`,
                       size: bodySize,
                       font: FONT_KH,
                     }),
+                    ...(isBi
+                      ? [
+                          new TextRun({ text: '\n' }),
+                          enRun(`- Enterprise Registration No. ${data.enterpriseRegNo || '........'} dated ${data.enterpriseRegDate || '........'}`),
+                        ]
+                      : []),
                   ],
                 }),
                 new Paragraph({
-                  spacing: { after: 120 },
+                  spacing: { after: 90 },
                   children: [
                     new TextRun({
                       text: `- កំណត់ហេតុប្រជុំពិភាក្សាជាមួយតំណាងកម្មករនិយោជិត/សហជីព ចុះថ្ងៃទី ${data.meetingMinutesDate || '....... ខែ ............ ឆ្នាំ ២០......'}`,
                       size: bodySize,
                       font: FONT_KH,
                     }),
+                    ...(isBi
+                      ? [
+                          new TextRun({ text: '\n' }),
+                          enRun(`- Minutes of Consultation Meeting with Workers / Union Representatives dated ${data.meetingMinutesDate || '........'}`),
+                        ]
+                      : []),
                   ],
                 }),
               ],
@@ -385,26 +446,64 @@ export async function generateSuspensionDocxBlob(data: SuspensionDocxData): Prom
     new Paragraph({
       alignment: AlignmentType.JUSTIFIED,
       indent: { firstLine: 560 },
-      spacing: { after: 120, line: 340 },
-      children: [new TextRun({ text: introParagraph, size: bodySize, font: FONT_KH })],
+      spacing: { after: isBi ? 70 : 120, line: isBi ? 300 : 340 },
+      children: [
+        new TextRun({ text: introParagraph, size: bodySize, font: FONT_KH }),
+        ...(isBi
+          ? [
+              new TextRun({ text: '\n' }),
+              enRun(
+                `With reference to the subject and documents above, I, ${data.representativeName || '........'}, ${data.representativeRole || 'Representative'} on behalf of ${data.companyName} located at ${data.companyAddress || '........'}, respectfully inform ${data.recipientType === 'PROVINCIAL_DEPT' ? 'the Director' : 'Your Excellency'} that:`
+              ),
+            ]
+          : []),
+      ],
     }),
     new Paragraph({
       alignment: AlignmentType.JUSTIFIED,
       indent: { firstLine: 560 },
-      spacing: { after: 120, line: 340 },
-      children: [new TextRun({ text: reasonParagraph, size: bodySize, font: FONT_KH })],
+      spacing: { after: isBi ? 70 : 120, line: isBi ? 300 : 340 },
+      children: [
+        new TextRun({ text: reasonParagraph, size: bodySize, font: FONT_KH }),
+        ...(isBi
+          ? [
+              new TextRun({ text: '\n' }),
+              enRun(buildSuspensionReasonParagraphEn(data.companyName, data.reasonCategory, data.reasonText)),
+            ]
+          : []),
+      ],
     }),
     new Paragraph({
       alignment: AlignmentType.JUSTIFIED,
       indent: { firstLine: 560 },
-      spacing: { after: 120, line: 340 },
-      children: [new TextRun({ text: requestParagraph, size: bodySize, font: FONT_KH })],
+      spacing: { after: isBi ? 70 : 120, line: isBi ? 300 : 340 },
+      children: [
+        new TextRun({ text: requestParagraph, size: bodySize, font: FONT_KH }),
+        ...(isBi
+          ? [
+              new TextRun({ text: '\n' }),
+              enRun(
+                `Therefore, I kindly request ${data.recipientType === 'PROVINCIAL_DEPT' ? 'the Director' : 'Your Excellency'} to review and approve the temporary suspension of employment contracts for ${counts.totalWorkers} employee(s) (${counts.femaleWorkers} female) for ${durationEn} (not exceeding 2 months), from ${startEn} to ${endEn}, while maintaining employees' seniority in compliance with the Labour Law (as per the attached list).`
+              ),
+            ]
+          : []),
+      ],
     }),
     new Paragraph({
       alignment: AlignmentType.JUSTIFIED,
       indent: { firstLine: 560 },
-      spacing: { after: 240, line: 340 },
-      children: [new TextRun({ text: closingParagraph, size: bodySize, font: FONT_KH })],
+      spacing: { after: isBi ? 140 : 240, line: isBi ? 300 : 340 },
+      children: [
+        new TextRun({ text: closingParagraph, size: bodySize, font: FONT_KH }),
+        ...(isBi
+          ? [
+              new TextRun({ text: '\n' }),
+              enRun(
+                `Please accept, ${data.recipientType === 'PROVINCIAL_DEPT' ? 'Mr./Ms. Director' : 'Your Excellency'}, my highest consideration and kind approval.`
+              ),
+            ]
+          : []),
+      ],
     }),
 
     // Attachments & Employer Signature Table
@@ -422,7 +521,13 @@ export async function generateSuspensionDocxBlob(data: SuspensionDocxData): Prom
                 new Paragraph({
                   spacing: { after: 40 },
                   children: [
-                    new TextRun({ text: 'ឯកសារភ្ជាប់៖', bold: true, underline: {}, size: subSize, font: FONT_KH }),
+                    new TextRun({
+                      text: `ឯកសារភ្ជាប់${isBi ? ' / Attachments' : ''}៖`,
+                      bold: true,
+                      underline: {},
+                      size: subSize,
+                      font: FONT_KH,
+                    }),
                   ],
                 }),
                 ...attachments.map(
@@ -430,7 +535,11 @@ export async function generateSuspensionDocxBlob(data: SuspensionDocxData): Prom
                     new Paragraph({
                       spacing: { after: 20 },
                       children: [
-                        new TextRun({ text: `- ${att}`, size: smallSize, font: FONT_KH }),
+                        new TextRun({
+                          text: `- ${att}${isBi ? ` (${translateAttachmentEn(att)})` : ''}`,
+                          size: smallSize,
+                          font: FONT_KH,
+                        }),
                       ],
                     })
                 ),
@@ -502,19 +611,33 @@ export async function generateSuspensionDocxBlob(data: SuspensionDocxData): Prom
   // =========================================================================
   // SECTION 2: PAGE 2+ - EMPLOYEE LIST TABLE (11 COLUMNS, LANDSCAPE BY DEFAULT)
   // =========================================================================
-  const headers = [
-    'ល.រ',
-    'គោត្តនាម និងនាម',
-    'ភេទ',
-    'ថ្ងៃខែឆ្នាំ\nកំណើត',
-    'លេខអត្តសញ្ញាណប័ណ្ណ\nឬលិខិតឆ្លងដែន',
-    'លេខបណ្ណ ប.ស.ស.',
-    'លេខអត្តសញ្ញាណ\nការងារ',
-    'តួនាទី / ផ្នែក',
-    'ថ្ងៃខែឆ្នាំ\nចូលធ្វើការ',
-    'រយៈពេលព្យួរ\n(ចំនួនថ្ងៃ/ខែ)',
-    'ស្នាមមេដៃ\nឬហត្ថលេខា',
-  ];
+  const headers = isBi
+    ? [
+        'ល.រ\nNo.',
+        'គោត្តនាម និងនាម\nFull Name',
+        'ភេទ\nSex',
+        'ថ្ងៃខែឆ្នាំកំណើត\nDOB',
+        'លេខអត្តសញ្ញាណប័ណ្ណ/លិខិតឆ្លងដែន\nID / Passport',
+        'លេខបណ្ណ ប.ស.ស.\nNSSF No.',
+        'លេខអត្តសញ្ញាណការងារ\nWork ID',
+        'តួនាទី / ផ្នែក\nPosition / Dept',
+        'ថ្ងៃខែឆ្នាំចូលធ្វើការ\nStart Date',
+        'រយៈពេលព្យួរ\nDuration',
+        'ស្នាមមេដៃ/ហត្ថលេខា\nSign / Thumb',
+      ]
+    : [
+        'ល.រ',
+        'គោត្តនាម និងនាម',
+        'ភេទ',
+        'ថ្ងៃខែឆ្នាំ\nកំណើត',
+        'លេខអត្តសញ្ញាណប័ណ្ណ\nឬលិខិតឆ្លងដែន',
+        'លេខបណ្ណ ប.ស.ស.',
+        'លេខអត្តសញ្ញាណ\nការងារ',
+        'តួនាទី / ផ្នែក',
+        'ថ្ងៃខែឆ្នាំ\nចូលធ្វើការ',
+        'រយៈពេលព្យួរ\n(ចំនួនថ្ងៃ/ខែ)',
+        'ស្នាមមេដៃ\nឬហត្ថលេខា',
+      ];
 
   // Column widths in percentages summing to 100
   const colWidths = [4, 15, 5, 8, 13, 10, 9, 13, 8, 8, 7];
@@ -686,6 +809,12 @@ export async function generateSuspensionDocxBlob(data: SuspensionDocxData): Prom
           size: 22,
           font: FONT_MOUL,
         }),
+        ...(isBi
+          ? [
+              new TextRun({ text: '\n' }),
+              enRun('LIST OF EMPLOYEES PROPOSED FOR WORK CONTRACT SUSPENSION', true),
+            ]
+          : []),
       ],
     }),
 
@@ -970,22 +1099,47 @@ export async function generateSuspensionDocxBlob(data: SuspensionDocxData): Prom
             endStr: `${endParts.dayKh} ខែ ${endParts.monthKh} ឆ្នាំ ${endParts.yearKh}`,
           });
 
+    const resolutionsEn = getDefaultMeetingResolutionsEn({
+      total: counts.totalWorkers,
+      female: counts.femaleWorkers,
+      durationEn,
+      startEn,
+      endEn,
+    });
+
     const attendeeRows: TableRow[] = [
       new TableRow({
         tableHeader: true,
-        children: ['ល.រ', 'គោត្តនាម និងនាម', 'តួនាទី / តំណាងភាគី', 'ភាគី', 'ហត្ថលេខា/ស្នាមមេដៃ'].map(
+        children: (isBi
+          ? [
+              'ល.រ\nNo.',
+              'គោត្តនាម និងនាម\nFull Name',
+              'តួនាទី\nPosition',
+              'ភាគី\nParty',
+              'ហត្ថលេខា/ស្នាមមេដៃ\nSign / Thumb',
+            ]
+          : ['ល.រ', 'គោត្តនាម និងនាម', 'តួនាទី / តំណាងភាគី', 'ភាគី', 'ហត្ថលេខា/ស្នាមមេដៃ']
+        ).map(
           (h, idx) =>
             new TableCell({
               width: { size: [8, 30, 30, 15, 17][idx], type: WidthType.PERCENTAGE },
               borders: cellBorder,
               shading: { fill: 'F1F5F9' },
               margins: { top: 60, bottom: 60, left: 60, right: 60 },
-              children: [
-                new Paragraph({
-                  alignment: AlignmentType.CENTER,
-                  children: [new TextRun({ text: h, bold: true, size: smallSize, font: FONT_KH })],
-                }),
-              ],
+              children: h.split('\n').map(
+                (line, lIdx) =>
+                  new Paragraph({
+                    alignment: AlignmentType.CENTER,
+                    children: [
+                      new TextRun({
+                        text: line,
+                        bold: true,
+                        size: lIdx === 0 ? smallSize : enSize,
+                        font: lIdx === 0 ? FONT_KH : FONT_EN,
+                      }),
+                    ],
+                  })
+              ),
             })
         ),
       }),
@@ -1037,19 +1191,25 @@ export async function generateSuspensionDocxBlob(data: SuspensionDocxData): Prom
       }),
       new Paragraph({
         alignment: AlignmentType.CENTER,
-        spacing: { after: 120 },
+        spacing: { after: isBi ? 80 : 120 },
         children: [
           new TextRun({
             text: 'កំណត់ហេតុប្រជុំពិភាក្សា និងព្រមព្រៀងស្តីពីការព្យួរកិច្ចសន្យាការងារ',
             size: mottoSubSize,
             font: FONT_MOUL,
           }),
+          ...(isBi
+            ? [
+                new TextRun({ text: '\n' }),
+                enRun('MINUTES OF CONSULTATION & AGREEMENT MEETING ON EMPLOYMENT SUSPENSION', true),
+              ]
+            : []),
         ],
       }),
       new Paragraph({
         alignment: AlignmentType.JUSTIFIED,
         indent: { firstLine: 560 },
-        spacing: { after: 100, line: 340 },
+        spacing: { after: 80, line: isBi ? 300 : 340 },
         children: [
           new TextRun({
             text: `នៅថ្ងៃទី ${data.meetingMinutesDate || `${signParts.dayKh} ខែ ${signParts.monthKh} ឆ្នាំ ${signParts.yearKh}`} វេលាម៉ោង ${
@@ -1062,11 +1222,22 @@ export async function generateSuspensionDocxBlob(data: SuspensionDocxData): Prom
             size: bodySize,
             font: FONT_KH,
           }),
+          ...(isBi
+            ? [
+                new TextRun({ text: '\n' }),
+                enRun(
+                  `On ${data.meetingMinutesDate || formatDateDDMMYYYY(data.signDate)} at ${data.meetingTime || '09:00 AM'}, at ${data.meetingLocation || data.companyAddress || 'Enterprise Meeting Room'}, a consultation meeting was held between the Employer Representatives of ${data.companyName} and Workers/Union Representatives to agree on temporary suspension of employment contracts pursuant to Article 71 of the Cambodian Labour Law.`
+                ),
+              ]
+            : []),
         ],
       }),
       new Paragraph({
-        spacing: { before: 60, after: 60 },
-        children: [new TextRun({ text: 'I. សមាសភាពចូលរួមប្រជុំ៖', bold: true, size: bodySize, font: FONT_KH })],
+        spacing: { before: 40, after: 40 },
+        children: [
+          new TextRun({ text: 'I. សមាសភាពចូលរួមប្រជុំ៖', bold: true, size: bodySize, font: FONT_KH }),
+          ...(isBi ? [enRun('  (I. Meeting Attendees)', true)] : []),
+        ],
       }),
       new Table({
         width: { size: 100, type: WidthType.PERCENTAGE },
@@ -1074,32 +1245,44 @@ export async function generateSuspensionDocxBlob(data: SuspensionDocxData): Prom
         rows: attendeeRows,
       }),
       new Paragraph({
-        spacing: { before: 120, after: 60 },
-        children: [new TextRun({ text: 'II. មូលហេតុ និងលទ្ធផលនៃការព្រមព្រៀង៖', bold: true, size: bodySize, font: FONT_KH })],
+        spacing: { before: 100, after: 40 },
+        children: [
+          new TextRun({ text: 'II. មូលហេតុ និងលទ្ធផលនៃការព្រមព្រៀង៖', bold: true, size: bodySize, font: FONT_KH }),
+          ...(isBi ? [enRun('  (II. Reasons & Mutual Resolutions)', true)] : []),
+        ],
       }),
       new Paragraph({
         alignment: AlignmentType.JUSTIFIED,
         indent: { firstLine: 560 },
-        spacing: { after: 80, line: 340 },
+        spacing: { after: 70, line: isBi ? 300 : 340 },
         children: [
           new TextRun({
             text: buildSuspensionReasonParagraph(data.companyName, data.reasonText),
             size: bodySize,
             font: FONT_KH,
           }),
+          ...(isBi
+            ? [
+                new TextRun({ text: '\n' }),
+                enRun(buildSuspensionReasonParagraphEn(data.companyName, data.reasonCategory, data.reasonText)),
+              ]
+            : []),
         ],
       }),
       ...resolutions.map(
         (resText, rIdx) =>
           new Paragraph({
             alignment: AlignmentType.JUSTIFIED,
-            spacing: { after: 70, line: 340 },
+            spacing: { after: 60, line: isBi ? 290 : 340 },
             children: [
               new TextRun({
                 text: `${toKhmerDigits(rIdx + 1)}. ${resText}`,
                 size: bodySize,
                 font: FONT_KH,
               }),
+              ...(isBi && resolutionsEn[rIdx]
+                ? [new TextRun({ text: '\n' }), enRun(`${rIdx + 1}. ${resolutionsEn[rIdx]}`)]
+                : []),
             ],
           })
       ),
@@ -1237,7 +1420,7 @@ export async function generateSuspensionDocxBlob(data: SuspensionDocxData): Prom
       }),
       new Paragraph({
         alignment: AlignmentType.CENTER,
-        spacing: { after: 140 },
+        spacing: { after: isBi ? 90 : 140 },
         children: [
           new TextRun({
             text: 'ស្តីពីការព្យួរកិច្ចសន្យាការងារបណ្តោះអាសន្នរបស់កម្មករនិយោជិត',
@@ -1245,10 +1428,16 @@ export async function generateSuspensionDocxBlob(data: SuspensionDocxData): Prom
             size: bodySize,
             font: FONT_KH,
           }),
+          ...(isBi
+            ? [
+                new TextRun({ text: '\n' }),
+                enRun('OFFICIAL NOTICE ON TEMPORARY SUSPENSION OF EMPLOYMENT CONTRACTS', true),
+              ]
+            : []),
         ],
       }),
       new Paragraph({
-        spacing: { after: 100 },
+        spacing: { after: 80 },
         children: [
           new TextRun({
             text: `ជូនចំពោះ៖ បងប្អូនកម្មករនិយោជិតទាំងអស់នៃ ${data.companyName}`,
@@ -1256,12 +1445,15 @@ export async function generateSuspensionDocxBlob(data: SuspensionDocxData): Prom
             size: bodySize,
             font: FONT_KH,
           }),
+          ...(isBi
+            ? [new TextRun({ text: '\n' }), enRun(`To: All Employees of ${data.companyName}`, true)]
+            : []),
         ],
       }),
       new Paragraph({
         alignment: AlignmentType.JUSTIFIED,
         indent: { firstLine: 560 },
-        spacing: { after: 100, line: 340 },
+        spacing: { after: 80, line: isBi ? 300 : 340 },
         children: [
           new TextRun({
             text: `គណៈគ្រប់គ្រងនៃ ${data.companyName} សូមជម្រាបជូនដំណឹងដល់បងប្អូនកម្មករនិយោជិតទាំងអស់មេត្តាជ្រាបថា៖ ${buildSuspensionReasonParagraph(
@@ -1271,12 +1463,24 @@ export async function generateSuspensionDocxBlob(data: SuspensionDocxData): Prom
             size: bodySize,
             font: FONT_KH,
           }),
+          ...(isBi
+            ? [
+                new TextRun({ text: '\n' }),
+                enRun(
+                  `The Management of ${data.companyName} hereby informs all employees that: ${buildSuspensionReasonParagraphEn(
+                    data.companyName,
+                    data.reasonCategory,
+                    data.reasonText
+                  )}`
+                ),
+              ]
+            : []),
         ],
       }),
       new Paragraph({
         alignment: AlignmentType.JUSTIFIED,
         indent: { firstLine: 560 },
-        spacing: { after: 100, line: 340 },
+        spacing: { after: 80, line: isBi ? 300 : 340 },
         children: [
           new TextRun({
             text: `ដោយទទួលបានការពិភាក្សា និងឯកភាពគ្នាជាមួយតំណាងកម្មករនិយោជិត/សហជីព តាមកំណត់ហេតុប្រជុំចុះថ្ងៃទី ${
@@ -1287,12 +1491,20 @@ export async function generateSuspensionDocxBlob(data: SuspensionDocxData): Prom
             size: bodySize,
             font: FONT_KH,
           }),
+          ...(isBi
+            ? [
+                new TextRun({ text: '\n' }),
+                enRun(
+                  `Following consultation and agreement with Workers/Union Representatives dated ${data.meetingMinutesDate || formatDateDDMMYYYY(data.signDate)}, the Enterprise hereby suspends employment contracts for ${counts.totalWorkers} listed employee(s) (${counts.femaleWorkers} female) for ${durationEn} from ${startEn} to ${endEn}.`
+                ),
+              ]
+            : []),
         ],
       }),
       new Paragraph({
         alignment: AlignmentType.JUSTIFIED,
         indent: { firstLine: 560 },
-        spacing: { after: 100, line: 340 },
+        spacing: { after: 80, line: isBi ? 300 : 340 },
         children: [
           new TextRun({
             text:
@@ -1301,6 +1513,14 @@ export async function generateSuspensionDocxBlob(data: SuspensionDocxData): Prom
             size: bodySize,
             font: FONT_KH,
           }),
+          ...(isBi
+            ? [
+                new TextRun({ text: '\n' }),
+                enRun(
+                  "During the suspension period, employees' seniority remains unchanged in accordance with Article 71 of the Labour Law. Employees shall resume work normally upon completion of the suspension period or await further notice from HR/Admin."
+                ),
+              ]
+            : []),
         ],
       }),
       new Paragraph({

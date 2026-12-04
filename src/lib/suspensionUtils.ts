@@ -368,3 +368,67 @@ export function getDefaultEvidenceSummary(reasonCategory: string, reasonText: st
   const list = catDescriptions[reasonCategory] || catDescriptions.ECONOMIC;
   return `មូលហេតុស្នើសុំព្យួរការងារ៖ ${reasonText || '---'}\n\nបញ្ជីឯកសារភស្តុតាងភ្ជាប់៖\n${list}`;
 }
+
+export function getEnglishReasonClause(reasonCategory?: string, reasonText?: string): string {
+  const map: Record<string, string> = {
+    ECONOMIC: 'a sharp drop in customer orders from abroad and global market difficulties',
+    RAW_MATERIAL: 'a shortage of raw materials required for production due to supply chain delays',
+    MACHINERY: 'a temporary production line halt for urgent machinery repair and technical maintenance',
+    TECHNICAL: 'technical difficulties and production line restructuring requirements',
+  };
+  if (reasonCategory && map[reasonCategory]) return map[reasonCategory];
+  const r = (reasonText || '').trim();
+  if (r.includes('វត្ថុធាតុដើម')) return map.RAW_MATERIAL;
+  if (r.includes('គ្រឿងចក្រ')) return map.MACHINERY;
+  if (r.includes('បច្ចេកទេស')) return map.TECHNICAL;
+  return map.ECONOMIC;
+}
+
+export function buildSuspensionReasonParagraphEn(
+  companyName: string,
+  reasonCategory?: string,
+  reasonText?: string
+): string {
+  const co = companyName || '[Company / Enterprise Name]';
+  const clause = getEnglishReasonClause(reasonCategory, reasonText);
+  return `Currently, ${co} is experiencing economic/technical difficulties due to ${clause}, preventing the enterprise from operating production/business normally.`;
+}
+
+export function formatDurationEn(startDateStr: string, endDateStr: string): string {
+  const calc = calculateSuspensionDuration(startDateStr, endDateStr);
+  if (calc.days <= 0) return '........ Month(s) / Day(s)';
+  if (calc.days >= 28 && calc.days <= 31) return `01 Month (${calc.days} days)`;
+  if (calc.days >= 58 && calc.days <= 62) return `02 Months (${calc.days} days)`;
+  if (calc.days > 31) {
+    const m = Math.floor(calc.days / 30);
+    const rem = calc.days % 30;
+    return rem > 0
+      ? `${String(m).padStart(2, '0')} Month(s) ${rem} day(s) (${calc.days} days)`
+      : `${String(m).padStart(2, '0')} Month(s) (${calc.days} days)`;
+  }
+  return `${calc.days} Day(s)`;
+}
+
+export function translateAttachmentEn(att: string): string {
+  const t = att.trim();
+  if (t.includes('បញ្ជីឈ្មោះ')) return 'List of employees proposed for suspension';
+  if (t.includes('កំណត់ហេតុប្រជុំ')) return 'Minutes of agreement meeting with workers / union';
+  if (t.includes('សេចក្តីជូនដំណឹង')) return 'Notice to employees';
+  if (t.includes('ភស្តុតាង')) return 'Supporting evidence of reasons for suspension';
+  return 'Supporting attachment';
+}
+
+export function getDefaultMeetingResolutionsEn(params: {
+  total: number;
+  female: number;
+  durationEn: string;
+  startEn: string;
+  endEn: string;
+}): string[] {
+  return [
+    `The Employer and Workers/Union Representatives discussed and mutually agreed to temporarily suspend employment contracts for ${params.total} employee(s) (${params.female} female) for ${params.durationEn} from ${params.startEn} to ${params.endEn}.`,
+    'During the suspension period, seniority and employment contracts of the affected employees shall remain intact pursuant to Article 71 of the Cambodian Labour Law.',
+    'The Employer shall issue written notice to employees, submit the suspension request to the Ministry/Department of Labour and Vocational Training, and fulfill applicable NSSF and allowance obligations.',
+    'Upon completion of the suspension period, employees shall return to work normally or follow further instructions from HR/Administration.',
+  ];
+}

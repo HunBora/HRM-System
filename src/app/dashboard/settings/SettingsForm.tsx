@@ -341,9 +341,9 @@ export default function SettingsForm({ settings }: { settings: any }) {
           </div>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '10px' }}>
-          <div>
-            <label style={{ fontSize: '0.82rem', fontWeight: 600, display: 'block', marginBottom: '4px', color: '#0369a1' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: '12px 14px', alignItems: 'end' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+            <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#0369a1', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
               លេខអត្តសញ្ញាណកម្មសារពើពន្ធ (TIN)
             </label>
             <input
@@ -351,23 +351,25 @@ export default function SettingsForm({ settings }: { settings: any }) {
               name="tinNo"
               defaultValue={settings?.tinNo || ''}
               placeholder="ឧ. K001-901234567"
-              style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #7dd3fc', backgroundColor: '#f0f9ff', fontSize: '0.9rem' }}
+              style={{ width: '100%', height: '38px', boxSizing: 'border-box', padding: '0 11px', borderRadius: '6px', border: '1px solid #7dd3fc', backgroundColor: '#f0f9ff', fontSize: '0.88rem' }}
             />
           </div>
-          <div>
-            <label style={{ fontSize: '0.82rem', fontWeight: 600, display: 'block', marginBottom: '4px', color: '#15803d' }}>
-              លេខចុះបញ្ជីពាណិជ្ជកម្ម (MOC Registration No.)
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+            <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#15803d', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              លេខចុះបញ្ជីពាណិជ្ជកម្ម (MOC Reg No.)
             </label>
             <input
               type="text"
               name="registrationNo"
               defaultValue={settings?.registrationNo || ''}
               placeholder="ឧ. Co. 1234 KH/2020 ឬ 1000123456"
-              style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #86efac', backgroundColor: '#f0fdf4', fontSize: '0.9rem' }}
+              style={{ width: '100%', height: '38px', boxSizing: 'border-box', padding: '0 11px', borderRadius: '6px', border: '1px solid #86efac', backgroundColor: '#f0fdf4', fontSize: '0.88rem' }}
             />
           </div>
-          <div>
-            <label style={{ fontSize: '0.82rem', fontWeight: 600, display: 'block', marginBottom: '4px' }}>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+            <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#334155', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
               លេខចុះបញ្ជីក្រសួងការងារ (MLVT Reg No.)
             </label>
             <input
@@ -375,25 +377,24 @@ export default function SettingsForm({ settings }: { settings: any }) {
               name="mlvtRegNo"
               defaultValue={settings?.mlvtRegNo || ''}
               placeholder="ឧ. ០១២៣/២៦ ស.ជ.ន"
-              style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid var(--border-color)', fontSize: '0.9rem' }}
+              style={{ width: '100%', height: '38px', boxSizing: 'border-box', padding: '0 11px', borderRadius: '6px', border: '1px solid var(--border-color)', backgroundColor: '#ffffff', fontSize: '0.88rem' }}
             />
           </div>
-          <div>
-            <label style={{ fontSize: '0.82rem', fontWeight: 600, display: 'block', marginBottom: '4px' }}>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+            <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#334155', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
               ប្រភេទសហគ្រាស (Nature of Enterprise)
             </label>
             <input
               type="text"
               name="enterpriseNature"
               defaultValue={settings?.enterpriseNature || 'ផលិតសម្លៀកបំពាក់'}
-              style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid var(--border-color)', fontSize: '0.9rem' }}
+              style={{ width: '100%', height: '38px', boxSizing: 'border-box', padding: '0 11px', borderRadius: '6px', border: '1px solid var(--border-color)', backgroundColor: '#ffffff', fontSize: '0.88rem' }}
             />
           </div>
-        </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '10px' }}>
-          <div>
-            <label style={{ fontSize: '0.82rem', fontWeight: 600, display: 'block', marginBottom: '4px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+            <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#334155', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
               ឈ្មោះម្ចាស់/តំណាង (ខ្មែរ)
             </label>
             <input
@@ -401,11 +402,12 @@ export default function SettingsForm({ settings }: { settings: any }) {
               name="employerNameKh"
               defaultValue={settings?.employerNameKh || ''}
               placeholder="ឧ. ហ៊ុន បូរ៉ា"
-              style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid var(--border-color)', fontSize: '0.9rem' }}
+              style={{ width: '100%', height: '38px', boxSizing: 'border-box', padding: '0 11px', borderRadius: '6px', border: '1px solid var(--border-color)', backgroundColor: '#ffffff', fontSize: '0.88rem' }}
             />
           </div>
-          <div>
-            <label style={{ fontSize: '0.82rem', fontWeight: 600, display: 'block', marginBottom: '4px' }}>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+            <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#334155', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
               Name in Latin (ម្ចាស់/តំណាង)
             </label>
             <input
@@ -413,37 +415,39 @@ export default function SettingsForm({ settings }: { settings: any }) {
               name="employerNameEn"
               defaultValue={settings?.employerNameEn || ''}
               placeholder="ឧ. HUN BORA"
-              style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid var(--border-color)', fontSize: '0.9rem' }}
+              style={{ width: '100%', height: '38px', boxSizing: 'border-box', padding: '0 11px', borderRadius: '6px', border: '1px solid var(--border-color)', backgroundColor: '#ffffff', fontSize: '0.88rem' }}
             />
           </div>
-          <div>
-            <label style={{ fontSize: '0.82rem', fontWeight: 600, display: 'block', marginBottom: '4px' }}>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+            <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#334155', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
               ភេទ (តំណាង)
             </label>
             <select
               name="employerGender"
               defaultValue={settings?.employerGender || 'MALE'}
-              style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid var(--border-color)', fontSize: '0.9rem' }}
+              style={{ width: '100%', height: '38px', boxSizing: 'border-box', padding: '0 11px', borderRadius: '6px', border: '1px solid var(--border-color)', backgroundColor: '#ffffff', fontSize: '0.88rem' }}
             >
               <option value="MALE">ប្រុស / Male</option>
               <option value="FEMALE">ស្រី / Female</option>
             </select>
           </div>
-          <div>
-            <label style={{ fontSize: '0.82rem', fontWeight: 600, display: 'block', marginBottom: '4px' }}>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+            <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#334155', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
               តួនាទីតំណាង (Representative Role)
             </label>
             <input
               type="text"
               name="representativeRole"
               defaultValue={settings?.representativeRole || 'នាយកក្រុមហ៊ុន / តំណាងនិយោជក'}
-              style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid var(--border-color)', fontSize: '0.9rem' }}
+              style={{ width: '100%', height: '38px', boxSizing: 'border-box', padding: '0 11px', borderRadius: '6px', border: '1px solid var(--border-color)', backgroundColor: '#ffffff', fontSize: '0.88rem' }}
             />
           </div>
         </div>
 
-        <div>
-          <label style={{ fontSize: '0.82rem', fontWeight: 600, display: 'block', marginBottom: '4px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+          <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#334155' }}>
             អាសយដ្ឋានរោងចក្រ / សហគ្រាសពេញ (Factory Address)
           </label>
           <input
@@ -451,7 +455,7 @@ export default function SettingsForm({ settings }: { settings: any }) {
             name="companyAddress"
             defaultValue={settings?.companyAddress || ''}
             placeholder="ឧ. ផ្ទះលេខ 444 ផ្លូវ 111 ក្រុម 111 ភូមិ 111 ឃុំ-សង្កាត់ 11 ក្រុង-ស្រុក-ខណ្ឌ 11 រាជធានី-ខេត្ត ភ្នំពេញ"
-            style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid var(--border-color)', fontSize: '0.9rem' }}
+            style={{ width: '100%', height: '38px', boxSizing: 'border-box', padding: '0 11px', borderRadius: '6px', border: '1px solid var(--border-color)', backgroundColor: '#ffffff', fontSize: '0.88rem' }}
           />
         </div>
       </div>
